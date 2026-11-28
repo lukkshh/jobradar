@@ -1,0 +1,8 @@
+.agents/skills/
+migrations/**/meta/
+pnpm-lock.yaml
+skills-lock.json
+node_modules/
+.next/
+data/
+next-env.d.ts
