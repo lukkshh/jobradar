@@ -42,6 +42,10 @@ export const jobs = sqliteTable(
     title: text('title').notNull(),
     companyId: text('company_id').references(() => companies.id),
     description: text('description'),
+    responsibilities: text('responsibilities'),
+    requirements: text('requirements'),
+    qualifications: text('qualifications'),
+    technologies: text('technologies'),
     location: text('location'),
     category: text('category'),
     employmentType: text('employment_type'),
@@ -50,6 +54,8 @@ export const jobs = sqliteTable(
     salaryMin: integer('salary_min'),
     salaryMax: integer('salary_max'),
     currency: text('currency'),
+    salaryPeriod: text('salary_period'),
+    salaryOriginalText: text('salary_original_text'),
     firstSeenAt: text('first_seen_at').notNull(),
     lastSeenAt: text('last_seen_at').notNull(),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
@@ -75,8 +81,11 @@ export const jobListings = sqliteTable(
     publishedAt: text('published_at'),
     expiresAt: text('expires_at'),
     contentHash: text('content_hash'),
+    changeToken: text('change_token'),
     firstSeenAt: text('first_seen_at').notNull(),
     lastSeenAt: text('last_seen_at').notNull(),
+    lastExtractedAt: text('last_extracted_at'),
+    missingCount: integer('missing_count').notNull().default(0),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     ...timestamps,
   },
@@ -104,6 +113,10 @@ export const scrapeRuns = sqliteTable(
     unchangedCount: integer('unchanged_count').notNull().default(0),
     failedCount: integer('failed_count').notNull().default(0),
     errorSummary: text('error_summary'),
+    discoveryComplete: integer('discovery_complete', { mode: 'boolean' })
+      .notNull()
+      .default(false),
+    statsJson: text('stats_json'),
   },
   (t) => [index('scrape_runs_source_started_idx').on(t.sourceId, t.startedAt)],
 );
@@ -123,4 +136,48 @@ export const scrapeErrors = sqliteTable(
     createdAt: text('created_at').notNull(),
   },
   (t) => [index('scrape_errors_run_idx').on(t.scrapeRunId)],
+);
+export const sourceLeases = sqliteTable('source_leases', {
+  sourceId: text('source_id')
+    .primaryKey()
+    .references(() => sources.id),
+  runId: text('run_id').notNull(),
+  expiresAt: text('expires_at').notNull(),
+});
+export const jobClassifications = sqliteTable(
+  'job_classifications',
+  {
+    jobId: text('job_id')
+      .notNull()
+      .references(() => jobs.id),
+    taxonomyId: text('taxonomy_id').notNull(),
+    type: text('type').notNull(),
+    confidence: integer('confidence').notNull(),
+    evidenceJson: text('evidence_json').notNull(),
+    method: text('method').notNull(),
+    classifierVersion: text('classifier_version').notNull(),
+  },
+  (t) => [
+    uniqueIndex('job_classifications_unique').on(t.jobId, t.type, t.taxonomyId),
+    index('job_classifications_lookup_idx').on(t.type, t.taxonomyId, t.jobId),
+  ],
+);
+export const jobExperience = sqliteTable(
+  'job_experience',
+  {
+    jobId: text('job_id')
+      .notNull()
+      .references(() => jobs.id),
+    ordinal: integer('ordinal').notNull(),
+    minYears: integer('min_years').notNull(),
+    maxYears: integer('max_years'),
+    preferred: integer('preferred', { mode: 'boolean' }).notNull(),
+    mandatory: integer('mandatory', { mode: 'boolean' }).notNull(),
+    evidence: text('evidence').notNull(),
+    classifierVersion: text('classifier_version').notNull(),
+  },
+  (t) => [
+    uniqueIndex('job_experience_unique').on(t.jobId, t.ordinal),
+    index('job_experience_years_idx').on(t.minYears, t.maxYears),
+  ],
 );

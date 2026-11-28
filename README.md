@@ -1,6 +1,6 @@
 # Jobradar
 
-Foundation for a modular Georgian vacancy aggregator. **Phase 1 only:** no live scraping, vacancy search, export, final design, or scheduled collection exists yet.
+Foundation, reusable scraper engine, and multilingual taxonomy for a general Georgian vacancy aggregator. **Phase 2:** the fixture-tested engine, classifier, and targeted CLI exist, but no real employment website adapter, vacancy search, export, final design, or scheduled collection exists yet.
 
 ## Local start
 
@@ -20,8 +20,12 @@ Copy `.env.example` to `.env` only when changing defaults. `DB_PROVIDER=sqlite|p
 
 ## Commands
 
-`pnpm dev`, `build`, `start`, `setup`, `lint`, `format`, `format:check`, `typecheck`, `test`, `db:migrate`, `db:check`, and `db:studio`. Migrations are provider-specific under `migrations/`; run `pnpm db:migrate` after pulling schema changes. For PostgreSQL migrations use a direct Neon connection string where required; application reads may use a pooled string.
+`pnpm dev`, `build`, `start`, `setup`, `lint`, `format`, `format:check`, `typecheck`, `test`, `db:migrate`, `db:check`, `db:studio`, and `scrape`. Migrations are provider-specific under `migrations/`; run `pnpm db:migrate` after pulling schema changes. For PostgreSQL migrations use a direct Neon connection string where required; application reads may use a pooled string.
+
+`pnpm scrape --help` lists options. `pnpm scrape --list-sources` currently reports no registered sources; `pnpm scrape --json` returns `[]`. `--source SLUG`, `--dry-run`, `--limit N`, `--force-refresh`, `--verbose`, and `--json` are implemented. Exit codes: 0 success or no sources, 1 partial, 2 failed/invalid invocation, 130 cancelled. JSON results use stdout; diagnostics use stderr. `--source jobs-ge` currently fails because that adapter does not exist.
 
 ## Design and next steps
 
-See [PROJECT.md](docs/PROJECT.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [DATABASE.md](docs/DATABASE.md), [ROADMAP.md](docs/ROADMAP.md), and [SKILLS.md](docs/SKILLS.md). Future adapter work should inspect real permitted HTML, then implement discovery, extraction, validation, normalization, and persistence through repositories. Planned CLI commands include `scrape`, `jobs:export`, and `jobs:stats`; they are not registered yet. A future GitHub Actions workflow will run approved collection independently of Vercel with manual/scheduled triggers and Neon secrets. Public deployment requires checking current hosting/database limits and terms.
+Targeted options for `pnpm scrape` are `--category ID`, `--role ID`, `--skills ID,ID`, `--match all|any`, `--seniority ID`, `--employment ID`, and `--remote`. For example, `pnpm scrape --role backend --skills dotnet,csharp --match all`. These filters restrict persistence and never trigger global absence reconciliation. Use `pnpm taxonomy:list --type skills` to inspect IDs and `pnpm reclassify --dry-run` to preview offline reclassification. See [TAXONOMY_GUIDE.md](docs/TAXONOMY_GUIDE.md).
+
+See [PROJECT.md](docs/PROJECT.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [DATABASE.md](docs/DATABASE.md), [ROADMAP.md](docs/ROADMAP.md), [SKILLS.md](docs/SKILLS.md), and [SOURCE_ADAPTER_GUIDE.md](docs/SOURCE_ADAPTER_GUIDE.md). Future adapter work must inspect real permitted source content and access terms before implementing selectors. `jobs:export` and `jobs:stats` remain planned. A future GitHub Actions workflow will run approved collection independently of Vercel with manual/scheduled triggers and Neon secrets. Public deployment requires checking current hosting/database limits and terms.

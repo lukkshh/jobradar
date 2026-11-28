@@ -7,13 +7,18 @@ import { eq, and } from 'drizzle-orm';
 import * as schema from '../schema/sqlite';
 import type { Repositories } from '../repositories';
 
-export function openSqlite(path: string) {
+export function openSqlite(path: string, options: { readonly?: boolean } = {}) {
   const filename = path === ':memory:' ? path : resolve(path);
-  if (filename !== ':memory:')
+  if (filename !== ':memory:' && !options.readonly)
     mkdirSync(dirname(filename), { recursive: true });
-  const client = new Database(filename, { timeout: 5000 });
+  const client = new Database(filename, {
+    timeout: 5000,
+    readonly: Boolean(options.readonly),
+    fileMustExist: Boolean(options.readonly),
+  });
   client.pragma('foreign_keys = ON');
-  if (filename !== ':memory:') client.pragma('journal_mode = WAL');
+  if (filename !== ':memory:' && !options.readonly)
+    client.pragma('journal_mode = WAL');
   const db = drizzle(client, { schema });
   const now = () => new Date().toISOString();
   const repositories: Repositories = {

@@ -1,5 +1,7 @@
 # Jobradar agent guide
 
+Keep taxonomy definitions versioned and source categories separate from inferred classifications. Never reconcile global source absence after a targeted scrape. Reclassify only from retained fields and preserve link-only content restrictions.
+
 At session start: read the relevant pages in `docs/`, identify the current phase from `docs/PROGRESS.md`, retrieve only needed context, consult relevant local skills, inspect affected modules, implement and verify, then update progress and decisions when warranted.
 
 - Keep the domain independent of Next.js, scraping libraries, and database drivers. Preserve the shared repository contract and SQLite/PostgreSQL behavior.
