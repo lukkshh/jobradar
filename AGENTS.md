@@ -1,4 +1,4 @@
-# Vakansia agent guide
+# Jobradar agent guide
 
 At session start: read the relevant pages in `docs/`, identify the current phase from `docs/PROGRESS.md`, retrieve only needed context, consult relevant local skills, inspect affected modules, implement and verify, then update progress and decisions when warranted.
 

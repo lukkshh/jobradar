@@ -1,5 +1,5 @@
 export const appConfig = {
-  name: 'Vakansia',
+  name: 'Jobradar',
   defaultLocale: 'ka',
   supportedLocales: ['ka', 'en'],
 } as const;

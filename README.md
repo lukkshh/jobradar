@@ -1,4 +1,4 @@
-# Vakansia
+# Jobradar
 
 Foundation for a modular Georgian vacancy aggregator. **Phase 1 only:** no live scraping, vacancy search, export, final design, or scheduled collection exists yet.
 
