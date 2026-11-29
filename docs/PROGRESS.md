@@ -78,3 +78,19 @@ Smart App Control blocked SQLAlchemy's prebuilt C extension. SQLAlchemy was
 rebuilt from source through uv with its optional C extensions disabled; Smart
 App Control remained enabled. SQLite migration and health commands then passed.
 No PostgreSQL connection or cloud resource was used.
+
+## Phase 5 — Vacancy normalization, classification, and deduplication (complete)
+
+- [x] Add Unicode NFC and whitespace normalization while preserving source
+  text and Georgian characters without transliteration.
+- [x] Add deterministic, explainable broad category, IT specialty, and
+  technology matching. Unrecognized titles remain `unknown` for review.
+- [x] Add a conservative cross-source duplicate key requiring both normalized
+  title and employer; source identity remains independently unique.
+- [x] Extend vacancy persistence and add the second Alembic migration.
+- [x] Verify Ruff, Pyright, the migration, database health, and configuration
+  CLI commands.
+
+Classification is a rule-based first pass from supplied title/description,
+not an exhaustive Georgian labor taxonomy. Employer and location stay optional;
+duplicate candidates are surfaced by key and are not automatically merged.

@@ -3,7 +3,8 @@
 The persistence layer uses SQLAlchemy 2 and one Alembic migration history
 behind provider-independent application services. Phase 4 implements the
 SQLite engine, session scope, initial vacancy table, and `db check`/`db upgrade`
-commands.
+commands. Phase 5 adds optional normalized title, employer, location, category,
+IT specialty, technology tags, and a conservative duplicate-candidate key.
 
 ## Providers
 
@@ -50,4 +51,5 @@ Alembic schema.
 - PostgreSQL remains unsupported by the engine until its provider phase;
   selecting it never falls back to SQLite.
 - Normalized fields, classification, and deduplication behavior belong to
-  later phases. The current table preserves source identity and title.
+  the source-independent domain package. Duplicate keys are indexed candidates,
+  not a uniqueness constraint, so a collision does not merge or discard data.

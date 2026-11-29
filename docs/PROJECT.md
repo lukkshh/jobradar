@@ -29,7 +29,7 @@ implementations. Keep command handlers thin and delegate to reusable services.
 
 ## Current phase
 
-Phases 0–4 are complete. Phase 5 covers vacancy normalization, classification,
-and deduplication. No live scraping, desktop application, or website is
+Phases 0–5 are complete. Phase 6 covers CLI collection, filtering, search, and
+exports. No live scraping, desktop application, or website is
 implemented. See
 [Progress](PROGRESS.md) and [Roadmap](ROADMAP.md).

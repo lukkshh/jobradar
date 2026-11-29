@@ -10,8 +10,8 @@ the next phase, following the user's instruction to proceed automatically.
 | 2 | HTTPX and Playwright transport | Complete |
 | 3 | Jobs.ge investigation and offline parser; live integration only if authorized | Complete |
 | 4 | SQLite, SQLAlchemy, and Alembic | Complete |
-| 5 | Vacancy normalization, classification, and deduplication | In progress |
-| 6 | CLI scraping, filtering, search, and exports | Planned |
+| 5 | Vacancy normalization, classification, and deduplication | Complete |
+| 6 | CLI scraping, filtering, search, and exports | In progress |
 | 7 | Neon PostgreSQL integration | Planned |
 | 8 | GitHub Actions automation | Planned |
 | 9 | Additional Georgian employment sources | Planned |

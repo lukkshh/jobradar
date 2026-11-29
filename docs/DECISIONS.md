@@ -52,8 +52,8 @@ database or application dependency is needed at this scale.
 ## D-009 — Dependency-free Phase 1 configuration and CLI
 
 Phase 1 uses the Python standard library (`dataclasses`, `pathlib`, environment
-variables, and `argparse`) for configuration and CLI commands. The configured
-uv launcher currently fails with Windows “Access is denied”; do not work around
-that by installing packages with pip or installing another Python. Pydantic
-Settings, Typer, and Rich remain planned choices and can be adopted when uv is
-available and the user asks for the relevant implementation.
+variables, and `argparse`) for configuration and CLI commands. At that time,
+the configured uv launcher failed with Windows “Access is denied”; dependencies
+were not installed through pip and no alternate Python was installed. Later
+phases use uv as the dependency manager. Pydantic Settings, Typer, and Rich
+remain optional planned choices.

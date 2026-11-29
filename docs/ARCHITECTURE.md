@@ -9,6 +9,7 @@ src/jobradar/
 ├── cli.py, config.py
 ├── transport/           # source-independent HTTP and browser transports
 ├── database/            # shared models, engine, and session scope
+├── domain/              # normalization, classification, duplicate identity
 └── sources/
     └── jobs_ge/         # Jobs.ge-specific parsing and, later, request rules
 ```
@@ -41,7 +42,7 @@ the user interface.
 ## Collection pipeline
 
 `Source adapter → HTTP or browser transport → extraction → normalization →
-classification → deduplication → database persistence`
+classification → duplicate candidate lookup → database persistence`
 
 Prefer HTTPX for ordinary HTTP. Use Playwright only when rendering is necessary
 and automated access is permitted. Use conservative rate limits, bounded
@@ -82,8 +83,9 @@ filesystem or connecting to a database; `config show` never prints
 | Quality checks | pytest, Ruff, Pyright |
 | Scheduling | GitHub Actions |
 
-This stack is a plan. Introduce each dependency only when its implementation
-phase needs it; do not add frontend or Node.js dependencies to the application.
+This stack is incrementally implemented. Introduce each dependency only when
+its implementation phase needs it; do not add frontend or Node.js dependencies
+to the application.
 
 ## Cross-cutting requirements
 
