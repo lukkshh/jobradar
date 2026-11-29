@@ -13,6 +13,12 @@ dist/
 .ruff_cache/
 .pyright/
 
+# Local data and secrets
+data/
+.env
+.env.*
+!.env.example
+
 # Editors and operating systems
 .vscode/
 .idea/

@@ -1,31 +1,10 @@
 # JobRadar
 
-JobRadar is a standalone Python application for tracking job opportunities. It is
-currently at the foundation stage; integrations and user interfaces are planned
-for later phases.
+JobRadar is a standalone Python application for collecting and organizing job
+vacancies from Georgian employment websites. It is designed to support Georgian
+and English vacancy data, broad job categories, and detailed IT role and
+technology filters.
 
-## Requirements
-
-- Windows with the official system-installed Python 3.13
-- [uv](https://docs.astral.sh/uv/)
-
-Windows Smart App Control must remain enabled. Use module execution for the
-application and development tools because generated console-script executables
-may be blocked by Windows Application Control (OS error 4551).
-
-## Run
-
-```powershell
-uv run python -m jobradar
-```
-
-## Development
-
-```powershell
-uv sync --group dev
-uv run python -m pytest
-uv run python -m ruff check .
-uv run python -m pyright
-```
-
-See [Progress](docs/PROGRESS.md) and [Roadmap](docs/ROADMAP.md).
+The project is intended to provide local vacancy storage and a Python
+command-line interface, with support for scheduled collection and shared
+PostgreSQL data.

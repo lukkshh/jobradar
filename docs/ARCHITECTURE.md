@@ -1,0 +1,75 @@
+# Architecture
+
+## Intended boundaries
+
+```text
+CLI command
+    ↓
+Application service / use case
+    ↓
+Source-independent domain and ports
+    ├── source adapter → HTTPX or permitted Playwright transport
+    │                    → extraction → normalization → classification
+    │                    → deduplication
+    └── vacancy repository port → SQLAlchemy 2 provider adapter
+                                ├── SQLite
+                                └── Neon PostgreSQL
+```
+
+This is a direction for later phases, not a request to create these modules
+now. Keep the engine generic: each source adapter owns its selectors, request
+details, and extraction. Application services must not depend on a specific
+database provider. Future desktop or web consumers can call the same services
+or read the shared PostgreSQL data without moving source-specific logic into
+the user interface.
+
+## Collection pipeline
+
+`Source adapter → HTTP or browser transport → extraction → normalization →
+classification → deduplication → database persistence`
+
+Prefer HTTPX for ordinary HTTP. Use Playwright only when rendering is necessary
+and automated access is permitted. Use conservative rate limits, bounded
+retries, timeouts, cancellation, and deterministic cleanup. Source pages are
+untrusted input. Do not invent selectors or use browser automation to bypass
+access restrictions.
+
+## Text and vacancy data
+
+Support Georgian and English without destructive transliteration. Preserve
+source text and provenance alongside normalized fields where useful. Keep
+classification, deduplication, and source extraction as distinct stages so
+they can be tested independently in later phases.
+
+## CLI direction
+
+The standalone module entry point will expose commands for collection, vacancy
+listing/search/statistics/export, and database checks. Commands should be thin
+and delegate to reusable application services. The planned examples are in
+[the planned command set](PROJECT.md#planned-cli); they are not implemented
+placeholders.
+
+## Planned technology stack
+
+| Area | Planned technology |
+| --- | --- |
+| Runtime and packaging | Python 3.13, uv |
+| HTTP/browser transport | HTTPX, Playwright |
+| HTML parsing and validation | BeautifulSoup4, lxml, Pydantic, Pydantic Settings |
+| Persistence and migrations | SQLAlchemy 2, Alembic, Psycopg 3, SQLite, Neon PostgreSQL |
+| CLI output | Typer, Rich |
+| Quality checks | pytest, Ruff, Pyright |
+| Scheduling | GitHub Actions |
+
+This stack is a plan. Introduce each dependency only when its implementation
+phase needs it; do not add frontend or Node.js dependencies to the application.
+
+## Cross-cutting requirements
+
+- Use strict typing and testable boundaries.
+- Put timeouts, retry limits, and source policy in explicit configuration.
+- Ensure asynchronous and native resources close on success, failure, and
+  cancellation.
+- Keep secrets out of source control and logs.
+- Use Alembic as the single database migration owner.
+- Keep local execution independent from cloud availability.

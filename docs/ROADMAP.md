@@ -1,17 +1,22 @@
-# Roadmap
+# Implementation roadmap
 
-JobRadar is being built in small phases. This roadmap records intended areas of
-work; it does not commit to a particular implementation or order beyond the
-completed foundation.
+Implement phases incrementally. A phase is not authorization to start later
+phases; wait for the user to request the next scope.
 
-## Completed
+| Phase | Scope | State |
+| --- | --- | --- |
+| 0 | Agent skills, project rules, and architecture documentation | Complete |
+| 1 | Python foundation, configuration, and CLI foundation | Planned |
+| 2 | HTTPX and Playwright transport | Planned |
+| 3 | Jobs.ge investigation and offline parser; live integration only if authorized | Planned |
+| 4 | SQLite, SQLAlchemy, and Alembic | Planned |
+| 5 | Vacancy normalization, classification, and deduplication | Planned |
+| 6 | CLI scraping, filtering, search, and exports | Planned |
+| 7 | Neon PostgreSQL integration | Planned |
+| 8 | GitHub Actions automation | Planned |
+| 9 | Additional Georgian employment sources | Planned |
+| 10 | Optional desktop application | Future option |
+| 11 | Optional Next.js website | Future option |
 
-- Python package foundation and module entry point.
-- Development tooling, basic tests, and project documentation.
-
-## Later phases
-
-- Define the job opportunity data model and user workflows.
-- Evaluate persistence and data import needs.
-- Evaluate job source integrations and their operating constraints.
-- Choose an appropriate user interface after workflows are understood.
+The desktop and website are optional future consumers of the shared vacancy
+data; neither is part of the current implementation scope.
