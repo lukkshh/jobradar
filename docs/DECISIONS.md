@@ -87,3 +87,10 @@ HTTP errors without changing identity or retrying. The findjobs.ge adapter is
 limited to its first published crawler page; Jobs.ge remains offline-only
 because JobRadar's direct request returned HTTP 410 and the project has no
 written authorization to proceed.
+
+## D-014 — Optional desktop uses Tkinter
+
+Implement the optional desktop client with the Python standard library and
+reuse the existing vacancy query service. The UI only searches locally stored
+data; collection remains in the CLI/source adapters. Opening a source listing
+requires a user click.

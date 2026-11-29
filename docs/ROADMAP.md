@@ -15,7 +15,7 @@ the next phase, following the user's instruction to proceed automatically.
 | 7 | Neon PostgreSQL integration | Complete |
 | 8 | GitHub Actions automation | Complete |
 | 9 | Additional Georgian employment sources | Complete |
-| 10 | Optional desktop application | Future option |
+| 10 | Optional desktop application | Complete |
 | 11 | Optional Next.js website | Future option |
 
 The desktop and website are optional future consumers of the shared vacancy

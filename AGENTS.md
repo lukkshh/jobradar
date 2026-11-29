@@ -6,7 +6,8 @@
   and implement only the user's requested phase.
 - Phases 0–8 are complete. Phase 9 investigates additional Georgian employment
   sources. Live collection requires documented authorization. Do not implement
-  desktop UI or a website before its roadmap phase.
+  desktop UI or a website before its roadmap phase. The optional Tkinter
+  desktop phase is complete; the website remains optional future work.
 - Put runtime code in `src/jobradar/` and tests in `tests/`. Keep modules small
   and avoid speculative layers or dependencies.
 - Read [Project](docs/PROJECT.md), [Architecture](docs/ARCHITECTURE.md),

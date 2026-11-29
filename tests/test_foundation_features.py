@@ -32,6 +32,7 @@ from jobradar.transport import (
     HTTPXTransport,
     ResponseStatusError,
 )
+from jobradar.ui.desktop import ALL_SOURCES, filters_from_controls
 
 
 def test_settings_require_database_url_for_postgresql() -> None:
@@ -221,6 +222,18 @@ def test_findjobs_scrape_cli_uses_source_default_url() -> None:
 
     assert arguments.url is None
     assert arguments.html_file is None
+
+
+def test_desktop_search_controls_build_existing_vacancy_filters() -> None:
+    source_filters = filters_from_controls("  python  ", "findjobs_ge")
+    all_source_filters = filters_from_controls("", ALL_SOURCES)
+
+    assert source_filters == VacancyFilters(
+        query="python",
+        source="findjobs_ge",
+        limit=500,
+    )
+    assert all_source_filters == VacancyFilters(limit=500)
 
 
 def test_jobs_ge_live_collection_stays_disabled_after_http_410() -> None:

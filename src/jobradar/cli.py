@@ -80,6 +80,14 @@ def build_parser() -> argparse.ArgumentParser:
     _add_job_filters(export_parser)
     export_parser.add_argument("--format", choices=("csv", "json"), required=True)
     export_parser.add_argument("--output", type=str, required=True)
+
+    command_parsers.add_parser(
+        "desktop",
+        help="Open the optional local desktop vacancy browser.",
+        description=(
+            "Browse locally stored vacancies with the standard-library Tkinter UI."
+        ),
+    )
     return parser
 
 
@@ -118,6 +126,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if arguments.jobs_command == "export":
             return _run_jobs_export(arguments)
 
+    if arguments.command == "desktop":
+        return _run_desktop_command()
+
     parser.error("unknown command")
 
 
@@ -138,6 +149,23 @@ def _run_config_command(command: str) -> int:
         return 0
 
     raise AssertionError(f"Unhandled config command: {command}")
+
+
+def _run_desktop_command() -> int:
+    try:
+        from jobradar.ui.desktop import run_desktop
+
+        run_desktop()
+    except ConfigurationError as error:
+        print(f"jobradar: desktop configuration error: {error}", file=sys.stderr)
+        return 2
+    except Exception as error:
+        print(
+            f"jobradar: desktop failed ({type(error).__name__}).",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
 
 
 def _print_safe_settings(settings: Settings) -> None:

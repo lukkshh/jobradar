@@ -157,3 +157,17 @@ workflow itself will run after this branch is pushed to GitHub.
 Ruff, Pyright, and pytest passed using the official Python 3.13 executable in
 .venv. The uv launcher remains blocked by Windows Application Control, which
 remains enabled.
+
+## Phase 10 - Optional desktop application (complete)
+
+- [x] Add a standard-library Tkinter desktop command over the configured
+  vacancy database.
+- [x] Reuse the existing search service and provide source selection, text
+  search, vacancy details, and a user-clicked source link.
+- [x] Keep collection outside the UI and add no runtime dependencies.
+- [x] Verify parser help, test query-filter construction, and run Ruff,
+  Pyright, and pytest on the official Windows Python installation.
+
+Tkinter 8.6 is available in the system Python. The GUI window was not launched
+in this non-interactive session; its query integration is covered through the
+shared service and unit tests.

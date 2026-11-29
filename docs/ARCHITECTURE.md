@@ -75,6 +75,11 @@ Jobs.ge currently remains offline-only. The CLI loads `.env` without
 overriding process environment values. `config show` never prints
 `DATABASE_URL`.
 
+The optional desktop command uses standard-library Tkinter. It queries stored
+vacancies through the same filtering service as the CLI, shows source links,
+and opens a listing only after the user selects it. It does not collect data
+itself or add runtime dependencies.
+
 ## Planned technology stack
 
 | Area | Planned technology |
