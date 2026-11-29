@@ -3,6 +3,7 @@
 from jobradar.transport.httpx import HTTPXTransport
 from jobradar.transport.playwright import PlaywrightTransport
 from jobradar.transport.types import (
+    DEFAULT_USER_AGENT,
     PageResponse,
     RequestFailedError,
     ResponseStatusError,
@@ -10,6 +11,7 @@ from jobradar.transport.types import (
 )
 
 __all__ = [
+    "DEFAULT_USER_AGENT",
     "HTTPXTransport",
     "PageResponse",
     "PlaywrightTransport",

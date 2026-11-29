@@ -77,3 +77,13 @@ GitHub Actions installs official Python 3.13 on Linux and Windows, then configur
 uv to use only that system interpreter and never download another Python. CI
 uses module execution and builds SQLAlchemy without optional native extensions
 for compatibility with Windows Application Control.
+
+## D-013 — Source-specific live collection
+
+Enable live collection only for a documented public endpoint, with the
+source's stated crawler identity and current robots rules. Keep extraction in
+the source adapter, reject URLs outside the documented endpoint, and stop on
+HTTP errors without changing identity or retrying. The findjobs.ge adapter is
+limited to its first published crawler page; Jobs.ge remains offline-only
+because JobRadar's direct request returned HTTP 410 and the project has no
+written authorization to proceed.

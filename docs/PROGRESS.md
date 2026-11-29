@@ -136,3 +136,24 @@ connectivity still requires a user-selected project and its connection URL.
 The workflow uses read-only repository permissions and no secrets, browser
 binaries, live source requests, or cloud database connections. The hosted
 workflow itself will run after this branch is pushed to GitHub.
+
+## Phase 9 - Additional Georgian employment sources (complete)
+
+- [x] Add a shared source adapter contract and registry with per-source
+  parsing and URL policies.
+- [x] Add a findjobs.ge adapter for the officially documented public crawler
+  JSON endpoint, restricted to the first 200-vacancy page.
+- [x] Check findjobs.ge robots.txt before collection and use the named
+  JobRadar/0.1.0 crawler identity. The adapter makes no retries or scheduled
+  requests and imports only vacancy title, company, city, and source link.
+- [x] Keep Jobs.ge available as an offline HTML parser. Live collection stays
+  disabled after direct HTTP 410 responses; automatic review rejected a repeat
+  request because the project has no documented source authorization.
+- [x] Add offline tests for source parsing, URL limits, collection, and
+  transport identity.
+- [x] Verify live collection from findjobs.ge page 1: 200 vacancies added to
+  the configured local SQLite database.
+
+Ruff, Pyright, and pytest passed using the official Python 3.13 executable in
+.venv. The uv launcher remains blocked by Windows Application Control, which
+remains enabled.

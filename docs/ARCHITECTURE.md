@@ -66,12 +66,14 @@ and delegate to reusable application services. The planned examples are in
 placeholders.
 
 The CLI provides `--help`, `--version`, `config check`, `config show`, `db
-check`, `db upgrade`, local-file `scrape`, `jobs list`, `jobs stats`, and
-`jobs export`. The `scrape` command parses a local HTML file only and performs
-no network request. The CLI loads `.env` without overriding process
-environment values. `config check` validates values without touching the
-filesystem or connecting to a database; `config show` never prints
-`DATABASE_URL`. Database commands currently support SQLite only.
+check`, `db upgrade`, `scrape`, `jobs list`, `jobs stats`, and
+`jobs export`. The `scrape` command parses local HTML or fetches a
+source-approved live page. Live collection validates the source URL; adapters
+with published crawler rules are checked against robots.txt and use their
+declared identity. The findjobs.ge adapter is limited to crawler page 1.
+Jobs.ge currently remains offline-only. The CLI loads `.env` without
+overriding process environment values. `config show` never prints
+`DATABASE_URL`.
 
 ## Planned technology stack
 

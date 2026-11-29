@@ -29,8 +29,8 @@ implementations. Keep command handlers thin and delegate to reusable services.
 
 ## Current phase
 
-Phases 0–8 are complete. Phase 9 investigates additional Georgian employment
-sources. CLI collection currently imports local HTML only. Live source
-collection requires documented authorization. Desktop and website
-implementation remain future optional phases. See
+Phases 0–9 are complete. The CLI imports local HTML and supports a narrowly scoped,
+documented findjobs.ge crawler feed. Jobs.ge live collection remains
+offline-only. Desktop and website implementation remain future optional
+phases. See
 [Progress](PROGRESS.md) and [Roadmap](ROADMAP.md).

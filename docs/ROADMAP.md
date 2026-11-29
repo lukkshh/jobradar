@@ -14,7 +14,7 @@ the next phase, following the user's instruction to proceed automatically.
 | 6 | CLI scraping, filtering, search, and exports | Complete |
 | 7 | Neon PostgreSQL integration | Complete |
 | 8 | GitHub Actions automation | Complete |
-| 9 | Additional Georgian employment sources | In progress |
+| 9 | Additional Georgian employment sources | Complete |
 | 10 | Optional desktop application | Future option |
 | 11 | Optional Next.js website | Future option |
 

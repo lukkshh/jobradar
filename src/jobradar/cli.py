@@ -1,8 +1,11 @@
 """Command-line interface for JobRadar."""
 
 import argparse
+import asyncio
 import sys
 from collections.abc import Sequence
+from urllib.parse import urlsplit
+from urllib.robotparser import RobotFileParser
 
 from dotenv import load_dotenv
 
@@ -50,13 +53,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     scrape_parser = command_parsers.add_parser(
         "scrape",
-        help="Import a local listing HTML file using a source parser.",
+        help="Import a local HTML file or fetch a public listing page.",
         description=(
-            "Parse a local HTML file. This command performs no live network requests."
+            "Parse local HTML or make one direct request to a public source page. "
+            "There are no retries or browser fallback after an HTTP error."
         ),
     )
-    scrape_parser.add_argument("--source", choices=("jobs_ge",), required=True)
-    scrape_parser.add_argument("--html-file", type=str, required=True)
+    from jobradar.sources.registry import available_sources
+
+    scrape_parser.add_argument("--source", choices=available_sources(), required=True)
+    scrape_input = scrape_parser.add_mutually_exclusive_group()
+    scrape_input.add_argument("--html-file", type=str)
+    scrape_input.add_argument("--url", type=str)
+    scrape_parser.add_argument(
+        "--transport", choices=("http", "browser"), default="http"
+    )
 
     jobs_parser = command_parsers.add_parser("jobs", help="Query stored vacancies.")
     jobs_commands = jobs_parser.add_subparsers(dest="jobs_command", required=True)
@@ -74,6 +85,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a process exit code."""
+    reconfigure_stdout = getattr(sys.stdout, "reconfigure", None)
+    if callable(reconfigure_stdout):
+        reconfigure_stdout(encoding="utf-8")
     load_dotenv()
     parser = build_parser()
     arguments = parser.parse_args(argv)
@@ -89,7 +103,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_database_command(arguments.database_command)
 
     if arguments.command == "scrape":
-        return _run_scrape_command(arguments.source, arguments.html_file)
+        return _run_scrape_command(
+            arguments.source,
+            arguments.html_file,
+            arguments.url,
+            arguments.transport,
+        )
 
     if arguments.command == "jobs":
         if arguments.jobs_command == "list":
@@ -205,26 +224,69 @@ def _open_session():
     return engine, create_session_factory(engine)
 
 
-def _run_scrape_command(source: str, html_file: str) -> int:
+def _run_scrape_command(
+    source: str,
+    html_file: str | None,
+    url: str | None,
+    transport: str,
+) -> int:
     from pathlib import Path
 
     from jobradar.database.engine import session_scope
-    from jobradar.services.collection import import_jobs_ge_html
+    from jobradar.services.collection import import_source_html
 
-    if source != "jobs_ge":
-        raise AssertionError(f"Unhandled source: {source}")
     try:
-        html = Path(html_file).read_text(encoding="utf-8")
+        if html_file is not None:
+            html = Path(html_file).read_text(encoding="utf-8")
+        else:
+            from jobradar.sources.registry import get_source_adapter
+
+            adapter = get_source_adapter(source)
+            if not adapter.live_enabled:
+                raise ValueError(
+                    f"Live collection is disabled for source {source!r}."
+                )
+            if (
+                adapter.live_transport is not None
+                and transport != adapter.live_transport
+            ):
+                raise ValueError(
+                    f"Source {source!r} requires the {adapter.live_transport} "
+                    "transport."
+                )
+            requested_url = url or adapter.listing_url
+            parsed_url = urlsplit(requested_url)
+            if (
+                parsed_url.scheme != "https"
+                or parsed_url.hostname not in adapter.allowed_hosts
+                or not adapter.allows_live_url(requested_url)
+            ):
+                raise ValueError(
+                    "URL is not an approved listing path for the selected source."
+                )
+            html = asyncio.run(
+                _fetch_listing(
+                    requested_url,
+                    transport,
+                    adapter.robots_url,
+                    adapter.user_agent,
+                )
+            )
         engine, factory = _open_session()
         try:
             with session_scope(factory) as session:
-                summary = import_jobs_ge_html(session, html)
+                summary = import_source_html(session, source, html)
         finally:
             engine.dispose()
     except (ConfigurationError, OSError, UnicodeError) as error:
         print(f"jobradar: scrape failed: {error}", file=sys.stderr)
         return 2
     except Exception as error:
+        from jobradar.transport.types import TransportError
+
+        if isinstance(error, TransportError | ValueError):
+            print(f"jobradar: scrape stopped: {error}", file=sys.stderr)
+            return 1
         print(
             f"jobradar: scrape failed ({type(error).__name__}).", file=sys.stderr
         )
@@ -234,8 +296,46 @@ def _run_scrape_command(source: str, html_file: str) -> int:
         f"Parsed {summary.discovered} vacancies: "
         f"{summary.added} added, {summary.updated} updated."
     )
-    print("No network request was made.")
+    if html_file is not None:
+        print("No network request was made.")
+    else:
+        print(f"Fetched {url or 'the source default listing URL'} once.")
     return 0
+
+
+async def _fetch_listing(
+    url: str,
+    transport: str,
+    robots_url: str | None = None,
+    user_agent: str | None = None,
+) -> str:
+    from jobradar.transport import HTTPXTransport, PlaywrightTransport
+    from jobradar.transport.types import DEFAULT_USER_AGENT
+
+    effective_user_agent = user_agent or DEFAULT_USER_AGENT
+
+    if robots_url is not None:
+        async with HTTPXTransport(user_agent=effective_user_agent) as robots_client:
+            robots_response = await robots_client.fetch(robots_url)
+        robots_response.raise_for_status()
+        robots = RobotFileParser(robots_url)
+        robots.parse(robots_response.text.splitlines())
+        if not robots.can_fetch(effective_user_agent, url):
+            raise ValueError("Source robots.txt disallows this URL for JobRadar.")
+
+    if transport == "http":
+        selected = HTTPXTransport(user_agent=effective_user_agent)
+    elif user_agent is None:
+        selected = PlaywrightTransport(browser_channel="msedge")
+    else:
+        selected = PlaywrightTransport(
+            browser_channel="msedge", user_agent=effective_user_agent
+        )
+    async with selected as page_transport:
+        response = await page_transport.fetch(url)
+    if response.status_code >= 400:
+        response.raise_for_status()
+    return response.text
 
 
 def _run_jobs_list(arguments: argparse.Namespace) -> int:

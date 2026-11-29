@@ -4,7 +4,11 @@ from types import TracebackType
 
 import httpx
 
-from jobradar.transport.types import PageResponse, RequestFailedError
+from jobradar.transport.types import (
+    DEFAULT_USER_AGENT,
+    PageResponse,
+    RequestFailedError,
+)
 
 
 class HTTPXTransport:
@@ -20,7 +24,8 @@ class HTTPXTransport:
         *,
         timeout_seconds: float = 20.0,
         max_connections: int = 5,
-        user_agent: str = "JobRadar/0.1.0",
+        user_agent: str = DEFAULT_USER_AGENT,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be greater than zero.")
@@ -29,6 +34,7 @@ class HTTPXTransport:
         self._timeout_seconds = timeout_seconds
         self._max_connections = max_connections
         self._user_agent = user_agent
+        self._transport = transport
         self._client: httpx.AsyncClient | None = None
 
     async def __aenter__(self) -> "HTTPXTransport":
@@ -42,6 +48,7 @@ class HTTPXTransport:
             limits=limits,
             follow_redirects=True,
             headers={"User-Agent": self._user_agent},
+            transport=self._transport,
         )
         return self
 

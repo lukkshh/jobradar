@@ -10,7 +10,7 @@ from jobradar.database.models import Vacancy
 from jobradar.domain.classification import classify_vacancy
 from jobradar.domain.deduplication import build_duplicate_key
 from jobradar.domain.normalization import normalize_title, title_key
-from jobradar.sources.jobs_ge import parse_listing
+from jobradar.sources.registry import get_source_adapter
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,24 +22,27 @@ class ImportSummary:
     updated: int
 
 
-def import_jobs_ge_html(session: Session, html: str) -> ImportSummary:
-    """Import Jobs.ge listing entries from caller-provided HTML only."""
-    items = parse_listing(html)
+def import_source_html(session: Session, source: str, html: str) -> ImportSummary:
+    """Import a source listing from caller-provided HTML only."""
+    adapter = get_source_adapter(source)
+    items = adapter.parse_listing(html)
     added = 0
     updated = 0
     now = datetime.now(UTC)
 
     for item in items:
         classification = classify_vacancy(item.source_title)
-        duplicate_key = build_duplicate_key(item.source_title, company=None)
+        duplicate_key = build_duplicate_key(
+            item.source_title, company=item.company, location=item.location
+        )
         statement = select(Vacancy).where(
-            Vacancy.source == "jobs_ge",
+            Vacancy.source == item.source,
             Vacancy.source_id == item.source_id,
         )
         vacancy = session.scalar(statement)
         if vacancy is None:
             vacancy = Vacancy(
-                source="jobs_ge",
+                source=item.source,
                 source_id=item.source_id,
                 source_title=item.source_title,
                 source_url=item.url,
@@ -56,6 +59,8 @@ def import_jobs_ge_html(session: Session, html: str) -> ImportSummary:
 
         vacancy.normalized_title = normalize_title(item.source_title)
         vacancy.normalized_title_key = title_key(item.source_title)
+        vacancy.company = item.company
+        vacancy.location = item.location
         vacancy.category = classification.category.value
         vacancy.it_specialty = (
             classification.it_specialty.value

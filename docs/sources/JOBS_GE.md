@@ -53,3 +53,19 @@ against a raw source HTML capture, because none was available or collected.
 
 Keep any eventual Jobs.ge extraction rules in its source adapter. The generic
 engine must not contain Jobs.ge-specific paths or selectors.
+
+## JobRadar live check (2026-11-29)
+
+At the user's request, JobRadar made a single Playwright navigation using the
+installed Microsoft Edge browser and the declared `JobRadar/0.1.0` user agent.
+Both `https://jobs.ge/en/` and the publicly rendered `/en/rss/` route returned
+HTTP 410. No vacancies were imported from either response, and the rejected
+routes were not retried with a different identity. A separate web research
+renderer showed current listing rows, which does not establish that JobRadar's
+own request is accepted or that the renderer's cached page is a live response.
+
+Jobs.ge live collection is disabled in the registry. Automatic review rejected
+another request after the HTTP 410 responses because changing the client
+identity would retry a previously denied URL without documented source
+authorization. Keep the offline parser for caller-provided HTML. Re-enable live
+collection only with a documented public feed or written authorization.

@@ -1,5 +1,6 @@
 """Playwright-based asynchronous browser page transport."""
 
+import re
 from contextlib import AsyncExitStack
 from types import TracebackType
 from typing import Literal
@@ -29,13 +30,15 @@ class PlaywrightTransport:
         self,
         *,
         browser_name: BrowserName = "chromium",
+        browser_channel: str | None = None,
         headless: bool = True,
         timeout_seconds: float = 30.0,
-        user_agent: str = "JobRadar/0.1.0",
+        user_agent: str | None = None,
     ) -> None:
         if timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be greater than zero.")
         self._browser_name = browser_name
+        self._browser_channel = browser_channel
         self._headless = headless
         self._timeout_ms = int(timeout_seconds * 1000)
         self._user_agent = user_agent
@@ -54,10 +57,17 @@ class PlaywrightTransport:
             playwright = await exit_stack.enter_async_context(async_playwright())
             self._playwright = playwright
             browser_type = getattr(playwright, self._browser_name)
-            browser = await browser_type.launch(headless=self._headless)
+            browser = await browser_type.launch(
+                channel=self._browser_channel,
+                headless=self._headless,
+            )
             self._browser = browser
             exit_stack.push_async_callback(browser.close)
-            context = await browser.new_context(user_agent=self._user_agent)
+            context = (
+                await browser.new_context()
+                if self._user_agent is None
+                else await browser.new_context(user_agent=self._user_agent)
+            )
             self._context = context
             exit_stack.push_async_callback(context.close)
         except BaseException:
@@ -109,8 +119,10 @@ class PlaywrightTransport:
                 text=text,
             )
         except PlaywrightError as error:
+            network_error = re.search(r"net::ERR_[A-Z_]+", str(error))
+            detail = network_error.group(0) if network_error else type(error).__name__
             raise RequestFailedError(
-                f"Browser navigation failed ({type(error).__name__})."
+                f"Browser navigation failed ({detail})."
             ) from None
         finally:
             await page.close()

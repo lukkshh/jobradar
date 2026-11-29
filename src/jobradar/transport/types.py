@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from urllib.parse import urlsplit
 
+DEFAULT_USER_AGENT = "JobRadar/0.1.0"
+
 
 class TransportError(RuntimeError):
     """Base error for page transport failures."""
