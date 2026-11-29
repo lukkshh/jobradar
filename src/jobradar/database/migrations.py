@@ -6,8 +6,8 @@ from alembic.config import Config
 from sqlalchemy import text
 
 from alembic import command
-from jobradar.config import Settings
-from jobradar.database.engine import create_engine
+from jobradar.config import DatabaseProvider, Settings
+from jobradar.database.engine import DatabaseConfigurationError, create_engine
 
 
 def check_database(settings: Settings) -> None:
@@ -22,6 +22,13 @@ def check_database(settings: Settings) -> None:
 
 def upgrade_database(settings: Settings) -> None:
     """Upgrade the selected database to the latest Alembic revision."""
+    if settings.db_provider is DatabaseProvider.POSTGRESQL:
+        database_url = settings.database_url
+        if database_url is not None and "-pooler." in database_url.partition("@")[2]:
+            raise DatabaseConfigurationError(
+                "Neon migrations require a direct, non-pooled connection URL."
+            )
+
     engine = create_engine(settings)
     config_path = Path(__file__).resolve().parents[3] / "alembic.ini"
     alembic_config = Config(str(config_path))

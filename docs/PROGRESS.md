@@ -108,3 +108,17 @@ duplicate candidates are surfaced by key and are not automatically merged.
 
 Live collection remains disabled pending source authorization. The fixture
 flow used a temporary database and files, which were removed after verification.
+
+## Phase 7 — Neon PostgreSQL integration (complete)
+
+- [x] Add an explicit PostgreSQL engine using the pure-Python pg8000 driver.
+- [x] Require encrypted TLS with certificate/hostname verification, bounded
+  pooling, stale-connection checks, and no silent SQLite fallback.
+- [x] Keep Alembic migrations on direct connections and reject Neon pooler
+  hostnames for schema upgrades.
+- [x] Document provider configuration in `.env.example` without adding secrets.
+- [x] Verify Ruff, Pyright, and provider-neutral CLI configuration behavior.
+
+No Neon project, branch, or credential was available. No cloud resource was
+created and no PostgreSQL connection or migration was attempted. Runtime
+connectivity still requires a user-selected project and its connection URL.

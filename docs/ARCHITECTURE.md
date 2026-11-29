@@ -80,7 +80,7 @@ filesystem or connecting to a database; `config show` never prints
 | Runtime and packaging | Python 3.13, uv |
 | HTTP/browser transport | HTTPX, Playwright (generic adapters implemented in Phase 2) |
 | HTML parsing and validation | BeautifulSoup4, lxml, Pydantic, Pydantic Settings (planned) |
-| Persistence and migrations | SQLAlchemy 2 and Alembic (SQLite implemented; PostgreSQL planned for Phase 7) |
+| Persistence and migrations | SQLAlchemy 2 and Alembic (SQLite and PostgreSQL implemented with the pure-Python pg8000 driver) |
 | CLI output | Typer, Rich (planned; the dependency-free foundation currently uses `argparse`) |
 | Quality checks | pytest, Ruff, Pyright |
 | Scheduling | GitHub Actions |

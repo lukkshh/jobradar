@@ -63,3 +63,10 @@ remain optional planned choices.
 The CLI's initial collection command accepts a local HTML file and performs no
 network access. Do not enable live source requests until current source rules
 and explicit automated-access authorization are documented for that source.
+
+## D-011 — pg8000 for the PostgreSQL provider
+
+Use SQLAlchemy's pg8000 dialect for PostgreSQL. The pure-Python driver avoids
+the native extension blocked by the current Windows Application Control policy.
+Require verified TLS and use a direct connection for migrations; keep the
+database provider explicit and never fall back to SQLite.

@@ -4,7 +4,7 @@
 
 - This is a Python-first standalone application. Keep the current phase narrow
   and implement only the user's requested phase.
-- Phases 0–6 are complete. Phase 7 covers Neon PostgreSQL. Live source
+- Phases 0–7 are complete. Phase 8 covers GitHub Actions automation. Live source
   collection remains gated on documented authorization. Do not implement
   desktop UI or a website before its roadmap phase.
 - Put runtime code in `src/jobradar/` and tests in `tests/`. Keep modules small

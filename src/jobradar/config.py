@@ -94,7 +94,12 @@ def _validate_postgresql_url(database_url: str) -> None:
     except ValueError as error:
         raise ConfigurationError("DATABASE_URL is malformed.") from error
 
-    supported_schemes = {"postgres", "postgresql", "postgresql+psycopg"}
+    supported_schemes = {
+        "postgres",
+        "postgresql",
+        "postgresql+pg8000",
+        "postgresql+psycopg",
+    }
     if parsed_url.scheme not in supported_schemes or not parsed_url.hostname:
         raise ConfigurationError(
             "DATABASE_URL must be a PostgreSQL URL with a hostname."

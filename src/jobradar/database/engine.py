@@ -1,9 +1,10 @@
 """SQLAlchemy engine and session helpers."""
 
+import ssl
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import URL, Engine
+from sqlalchemy import URL, Engine, make_url
 from sqlalchemy import create_engine as sqlalchemy_create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -17,23 +18,53 @@ class DatabaseConfigurationError(RuntimeError):
 def create_engine(settings: Settings) -> Engine:
     """Create a SQLAlchemy engine for the explicitly configured provider.
 
-    SQLite directories are created only when the database is opened. PostgreSQL
-    is rejected until its provider phase rather than falling back to SQLite.
+    SQLite directories are created only when the database is opened. The
+    PostgreSQL provider uses pg8000 with verified TLS and never falls back.
     """
-    if settings.db_provider is not DatabaseProvider.SQLITE:
-        raise DatabaseConfigurationError(
-            "PostgreSQL database support is scheduled for a later phase."
+    if settings.db_provider is DatabaseProvider.SQLITE:
+        sqlite_path = settings.sqlite_path.resolve()
+        sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+        database_url = URL.create(
+            "sqlite+pysqlite",
+            database=str(sqlite_path),
+        )
+        return sqlalchemy_create_engine(
+            database_url,
+            connect_args={"timeout": 30},
         )
 
-    sqlite_path = settings.sqlite_path.resolve()
-    sqlite_path.parent.mkdir(parents=True, exist_ok=True)
-    database_url = URL.create(
-        "sqlite+pysqlite",
-        database=str(sqlite_path),
+    if settings.database_url is None:
+        raise DatabaseConfigurationError(
+            "DATABASE_URL is required for the PostgreSQL provider."
+        )
+
+    database_url = make_url(settings.database_url)
+    ssl_mode_value = database_url.query.get("sslmode", "require")
+    ssl_mode = (
+        ssl_mode_value[-1]
+        if isinstance(ssl_mode_value, tuple)
+        else ssl_mode_value
+    ).lower()
+    if ssl_mode == "disable":
+        raise DatabaseConfigurationError(
+            "TLS cannot be disabled for PostgreSQL connections."
+        )
+
+    query = dict(database_url.query)
+    query.pop("sslmode", None)
+    query.pop("channel_binding", None)
+    database_url = database_url.set(
+        drivername="postgresql+pg8000",
+        query=query,
     )
     return sqlalchemy_create_engine(
         database_url,
-        connect_args={"timeout": 30},
+        connect_args={"ssl_context": ssl.create_default_context()},
+        pool_size=5,
+        max_overflow=5,
+        pool_timeout=30,
+        pool_pre_ping=True,
+        pool_recycle=300,
     )
 
 

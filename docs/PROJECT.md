@@ -29,7 +29,7 @@ implementations. Keep command handlers thin and delegate to reusable services.
 
 ## Current phase
 
-Phases 0–6 are complete. Phase 7 covers Neon PostgreSQL integration. CLI
+Phases 0–7 are complete. Phase 8 covers GitHub Actions automation. CLI
 collection currently imports local HTML only. Live source collection requires
 documented authorization. Desktop and website implementation remain future
 optional phases. See
