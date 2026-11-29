@@ -70,3 +70,10 @@ Use SQLAlchemy's pg8000 dialect for PostgreSQL. The pure-Python driver avoids
 the native extension blocked by the current Windows Application Control policy.
 Require verified TLS and use a direct connection for migrations; keep the
 database provider explicit and never fall back to SQLite.
+
+## D-012 — CI uses only runner Python
+
+GitHub Actions installs official Python 3.13 on Linux and Windows, then configures
+uv to use only that system interpreter and never download another Python. CI
+uses module execution and builds SQLAlchemy without optional native extensions
+for compatibility with Windows Application Control.

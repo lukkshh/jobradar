@@ -1,0 +1,62 @@
+name: JobRadar CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    env:
+      UV_PYTHON_DOWNLOADS: never
+      UV_PYTHON_PREFERENCE: only-system
+      UV_NO_BINARY_PACKAGE: sqlalchemy
+      DISABLE_SQLALCHEMY_CEXT: "1"
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up official Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install locked dependencies with system Python
+        run: uv sync --locked --python 3.13 --no-binary-package sqlalchemy --all-groups
+
+      - name: Run tests
+        run: uv run --locked python -m pytest
+
+      - name: Run Ruff
+        run: uv run --locked python -m ruff check .
+
+      - name: Run Pyright
+        run: uv run --locked python -m pyright
+
+      - name: Verify module CLI
+        run: uv run --locked python -m jobradar --help
+
+      - name: Verify configuration without database access
+        run: uv run --locked python -m jobradar config check

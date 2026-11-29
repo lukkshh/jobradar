@@ -122,3 +122,17 @@ flow used a temporary database and files, which were removed after verification.
 No Neon project, branch, or credential was available. No cloud resource was
 created and no PostgreSQL connection or migration was attempted. Runtime
 connectivity still requires a user-selected project and its connection URL.
+
+## Phase 8 — GitHub Actions automation (complete)
+
+- [x] Add CI for pushes to `main`, pull requests, and manual dispatch on Linux
+  and Windows runners.
+- [x] Select official Python 3.13 and configure uv to use only runner Python,
+  with downloads disabled.
+- [x] Run pytest, Ruff, Pyright, and module-based CLI/configuration checks.
+- [x] Build SQLAlchemy without optional C extensions so Windows Application
+  Control can remain enabled.
+
+The workflow uses read-only repository permissions and no secrets, browser
+binaries, live source requests, or cloud database connections. The hosted
+workflow itself will run after this branch is pushed to GitHub.

@@ -98,3 +98,5 @@ to the application.
 - Keep secrets out of source control and logs.
 - Use Alembic as the single database migration owner.
 - Keep local execution independent from cloud availability.
+- GitHub Actions runs tests, Ruff, Pyright, and module CLI checks on Linux and
+  Windows using official Python 3.13 and no uv-managed interpreter.
