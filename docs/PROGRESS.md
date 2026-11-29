@@ -45,8 +45,19 @@ No browser binaries were installed and no live network requests were made.
 Source-specific collection, selectors, retries, and rate limits remain in
 Phase 3 or later; neither transport attempts to evade access controls.
 
-## Phase 3 — Jobs.ge investigation and offline parser (in progress)
+## Phase 3 — Jobs.ge investigation and offline parser (complete)
 
-Review current public source guidance and document authorization constraints
-before implementing any source-specific parser. Parser inputs must be offline,
-reviewable fixtures; live integration remains gated on source authorization.
+- [x] Review the current public listing, FAQ, and contact page; record evidence
+  and the absence of explicit automated-collection authorization in
+  `sources/JOBS_GE.md`.
+- [x] Add an offline parser limited to vacancy anchors matching the observed
+  source URL parameters. It preserves source titles and does not infer employer
+  or dates from unverified markup.
+- [x] Keep all live HTTP/browser collection disabled.
+- [x] Organize shared transport modules under `transport/` and source-specific
+  code under `sources/<source>/`.
+
+The parser has not been validated against raw Jobs.ge HTML. `robots.txt` and a
+terms page could not be retrieved with the available web research tool. No
+live request or scrape was made. Live integration requires further review of
+current guidance and explicit authorization.

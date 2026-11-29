@@ -12,7 +12,7 @@ from playwright.async_api import (
 )
 from playwright.async_api import Error as PlaywrightError
 
-from jobradar.transport import PageResponse, RequestFailedError
+from jobradar.transport.types import PageResponse, RequestFailedError
 
 BrowserName = Literal["chromium", "firefox", "webkit"]
 

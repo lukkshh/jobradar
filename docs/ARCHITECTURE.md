@@ -2,6 +2,20 @@
 
 ## Intended boundaries
 
+The source tree follows those boundaries directly:
+
+```text
+src/jobradar/
+├── cli.py, config.py
+├── transport/           # source-independent HTTP and browser transports
+└── sources/
+    └── jobs_ge/         # Jobs.ge-specific parsing and, later, request rules
+```
+
+Each additional source gets a sibling package under `sources/`. Keep shared
+transport and domain logic out of those packages, and keep source-specific
+parsing out of shared modules.
+
 ```text
 CLI command
     ↓

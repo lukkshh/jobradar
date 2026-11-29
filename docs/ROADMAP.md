@@ -8,7 +8,7 @@ the next phase, following the user's instruction to proceed automatically.
 | 0 | Agent skills, project rules, and architecture documentation | Complete |
 | 1 | Python foundation, configuration, and CLI foundation | Complete |
 | 2 | HTTPX and Playwright transport | Complete |
-| 3 | Jobs.ge investigation and offline parser; live integration only if authorized | In progress |
+| 3 | Jobs.ge investigation and offline parser; live integration only if authorized | Complete |
 | 4 | SQLite, SQLAlchemy, and Alembic | Planned |
 | 5 | Vacancy normalization, classification, and deduplication | Planned |
 | 6 | CLI scraping, filtering, search, and exports | Planned |

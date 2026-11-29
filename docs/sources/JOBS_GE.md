@@ -6,6 +6,26 @@ Reference listing URL:
 
 <https://jobs.ge/ge/?page=1&q=&cid=6&lid=1&jid=>
 
+## Current public information reviewed (2026-11-29)
+
+- The [English listing](https://jobs.ge/en/) currently renders job links with
+  URLs in the form `/?id=<number>&view=jobs`. Its rendered listing presents
+  vacancy title, employer, and date columns. This was observed in a rendered
+  page view; a direct vacancy-page fetch was unavailable, so no detail-page
+  layout is claimed.
+- The [FAQ](https://www.jobs.ge/en/faq/) says Jobs.ge delivers announcements
+  and applicants apply directly to employers; it also says expired
+  announcements are automatically deleted.
+- The [contact page](https://www.jobs.ge/en/contact/) lists `info@jobs.ge` for
+  inquiries. The public pages reviewed do not grant explicit authorization for
+  systematic automated collection.
+- The web research tool could not retrieve `robots.txt` or a terms page. This
+  is not evidence that either is absent. Live collection remains disabled until
+  current source guidance and authorization are established.
+
+References: [Jobs.ge listing](https://jobs.ge/en/), [FAQ](https://www.jobs.ge/en/faq/),
+[Contact](https://www.jobs.ge/en/contact/).
+
 ## Historical observations
 
 An earlier investigation reported:
@@ -15,17 +35,21 @@ An earlier investigation reported:
   modes.
 - Vacancy links were visible in the rendered DOM.
 
-These observations are historical and have not been revalidated in this phase.
-They are not guarantees of current site behavior, permission, or future
-availability. No live request or scrape was performed for this documentation.
+These older request outcomes have not been revalidated. They are not guarantees
+of current site behavior, permission, or future availability. This phase used
+public web search/rendered information only; JobRadar made no live HTTP or
+browser request to Jobs.ge.
 
 ## Before integration
 
 Before systematic collection, review current source terms, robots guidance,
 applicable law, and any permission requirements. Confirm automated access is
 authorized. Do not use a browser to evade HTTP denials, CAPTCHA, authentication,
-or other restrictions. If authorized, begin with an offline parser driven by
-captured or fixture HTML; do not assume selectors without recorded evidence.
+or other restrictions. The offline `jobs_ge.parse_listing` helper accepts HTML
+supplied by its caller, extracts only anchors matching the observed `id` plus
+`view=jobs` URL pattern, and preserves displayed anchor text as source title.
+It does not infer fields from surrounding layout and has not been validated
+against a raw source HTML capture, because none was available or collected.
 
 Keep any eventual Jobs.ge extraction rules in its source adapter. The generic
 engine must not contain Jobs.ge-specific paths or selectors.

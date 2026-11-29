@@ -4,7 +4,7 @@ from types import TracebackType
 
 import httpx
 
-from jobradar.transport import PageResponse, RequestFailedError
+from jobradar.transport.types import PageResponse, RequestFailedError
 
 
 class HTTPXTransport:
