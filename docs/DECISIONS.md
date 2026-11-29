@@ -57,3 +57,9 @@ the configured uv launcher failed with Windows “Access is denied”; dependenc
 were not installed through pip and no alternate Python was installed. Later
 phases use uv as the dependency manager. Pydantic Settings, Typer, and Rich
 remain optional planned choices.
+
+## D-010 — No live collection without source authorization
+
+The CLI's initial collection command accepts a local HTML file and performs no
+network access. Do not enable live source requests until current source rules
+and explicit automated-access authorization are documented for that source.

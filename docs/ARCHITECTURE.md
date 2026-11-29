@@ -66,7 +66,9 @@ and delegate to reusable application services. The planned examples are in
 placeholders.
 
 The CLI provides `--help`, `--version`, `config check`, `config show`, `db
-check`, and `db upgrade`. The CLI loads `.env` without overriding process
+check`, `db upgrade`, local-file `scrape`, `jobs list`, `jobs stats`, and
+`jobs export`. The `scrape` command parses a local HTML file only and performs
+no network request. The CLI loads `.env` without overriding process
 environment values. `config check` validates values without touching the
 filesystem or connecting to a database; `config show` never prints
 `DATABASE_URL`. Database commands currently support SQLite only.

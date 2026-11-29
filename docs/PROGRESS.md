@@ -94,3 +94,17 @@ No PostgreSQL connection or cloud resource was used.
 Classification is a rule-based first pass from supplied title/description,
 not an exhaustive Georgian labor taxonomy. Employer and location stay optional;
 duplicate candidates are surfaced by key and are not automatically merged.
+
+## Phase 6 — CLI collection, filtering, search, and exports (complete)
+
+- [x] Add offline `scrape --source jobs_ge --html-file ...` import with source
+  identity upsert. The command never makes a network request.
+- [x] Add `jobs list` filters for text, source, category, IT specialty,
+  location, technology, and result limit.
+- [x] Add source/category statistics and CSV/JSON exports with Georgian-safe
+  UTF-8 output.
+- [x] Verify Ruff, Pyright, CLI help, and a temporary end-to-end local fixture
+  flow covering migration, import, filtering, statistics, and CSV export.
+
+Live collection remains disabled pending source authorization. The fixture
+flow used a temporary database and files, which were removed after verification.

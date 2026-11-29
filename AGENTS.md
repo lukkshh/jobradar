@@ -4,9 +4,9 @@
 
 - This is a Python-first standalone application. Keep the current phase narrow
   and implement only the user's requested phase.
-- Phases 0–5 are complete. Phase 6 covers CLI collection, filtering, search,
-  and exports. Do not implement live source collection, desktop UI, or a website
-  before its roadmap phase.
+- Phases 0–6 are complete. Phase 7 covers Neon PostgreSQL. Live source
+  collection remains gated on documented authorization. Do not implement
+  desktop UI or a website before its roadmap phase.
 - Put runtime code in `src/jobradar/` and tests in `tests/`. Keep modules small
   and avoid speculative layers or dependencies.
 - Read [Project](docs/PROJECT.md), [Architecture](docs/ARCHITECTURE.md),
