@@ -8,6 +8,7 @@ The source tree follows those boundaries directly:
 src/jobradar/
 ├── cli.py, config.py
 ├── transport/           # source-independent HTTP and browser transports
+├── database/            # shared models, engine, and session scope
 └── sources/
     └── jobs_ge/         # Jobs.ge-specific parsing and, later, request rules
 ```
@@ -63,10 +64,11 @@ and delegate to reusable application services. The planned examples are in
 [the planned command set](PROJECT.md#planned-cli); they are not implemented
 placeholders.
 
-Phase 1 currently provides only `--help`, `--version`, and real `config check`
-and `config show` commands. Configuration is read from process environment
-variables. `config check` validates values without touching the filesystem or
-connecting to a database; `config show` never prints `DATABASE_URL`.
+The CLI provides `--help`, `--version`, `config check`, `config show`, `db
+check`, and `db upgrade`. The CLI loads `.env` without overriding process
+environment values. `config check` validates values without touching the
+filesystem or connecting to a database; `config show` never prints
+`DATABASE_URL`. Database commands currently support SQLite only.
 
 ## Planned technology stack
 
@@ -75,7 +77,7 @@ connecting to a database; `config show` never prints `DATABASE_URL`.
 | Runtime and packaging | Python 3.13, uv |
 | HTTP/browser transport | HTTPX, Playwright (generic adapters implemented in Phase 2) |
 | HTML parsing and validation | BeautifulSoup4, lxml, Pydantic, Pydantic Settings (planned) |
-| Persistence and migrations | SQLAlchemy 2, Alembic, Psycopg 3, SQLite, Neon PostgreSQL |
+| Persistence and migrations | SQLAlchemy 2 and Alembic (SQLite implemented; PostgreSQL planned for Phase 7) |
 | CLI output | Typer, Rich (planned; the dependency-free foundation currently uses `argparse`) |
 | Quality checks | pytest, Ruff, Pyright |
 | Scheduling | GitHub Actions |

@@ -1,8 +1,9 @@
 # Database strategy
 
-No database is implemented in the current phase. The future persistence layer
-will use SQLAlchemy 2 and a single Alembic migration history behind
-provider-independent application services.
+The persistence layer uses SQLAlchemy 2 and one Alembic migration history
+behind provider-independent application services. Phase 4 implements the
+SQLite engine, session scope, initial vacancy table, and `db check`/`db upgrade`
+commands.
 
 ## Providers
 
@@ -35,13 +36,18 @@ fall back to SQLite after a PostgreSQL connection error. Never hardcode or
 commit credentials. Load production secrets through the execution environment
 or a secret manager.
 
-Phase 1 reads these values from the process environment. It does not load a
-`.env` file, create the SQLite file, or connect to either provider.
+The CLI loads `.env` without overriding values already present in the process
+environment. `.env.example` documents safe local defaults; `.env` is ignored by
+Git. Configuration inspection does not create the database or connect.
+`db check` opens the configured SQLite database, and `db upgrade` applies the
+Alembic schema.
 
 ## Ownership and boundaries
 
 - Use SQLAlchemy 2 for the shared persistence boundary.
 - Use Alembic as the only schema migration owner.
 - Keep application services independent of SQLite and PostgreSQL specifics.
-- Add models, migrations, indexes, pooling, and transactions in their planned
-  implementation phases, not now.
+- PostgreSQL remains unsupported by the engine until its provider phase;
+  selecting it never falls back to SQLite.
+- Normalized fields, classification, and deduplication behavior belong to
+  later phases. The current table preserves source identity and title.

@@ -42,8 +42,8 @@ required uv module-based test command can run.
 - [x] Verify Ruff and Pyright.
 
 No browser binaries were installed and no live network requests were made.
-Source-specific collection, selectors, retries, and rate limits remain in
-Phase 3 or later; neither transport attempts to evade access controls.
+Source-specific collection, selectors, retries, and rate limits remain for
+later phases; neither transport attempts to evade access controls.
 
 ## Phase 3 — Jobs.ge investigation and offline parser (complete)
 
@@ -61,3 +61,20 @@ The parser has not been validated against raw Jobs.ge HTML. `robots.txt` and a
 terms page could not be retrieved with the available web research tool. No
 live request or scrape was made. Live integration requires further review of
 current guidance and explicit authorization.
+
+## Phase 4 — SQLite, SQLAlchemy, and Alembic (complete)
+
+- [x] Add the SQLite SQLAlchemy engine, session factory, transaction scope,
+  and source-neutral vacancy model.
+- [x] Add the initial Alembic migration and CLI `db check`/`db upgrade`
+  commands. PostgreSQL selection fails clearly until its later phase.
+- [x] Add ignored local `.env` defaults and tracked `.env.example`; the CLI
+  loads dotenv values without overriding the process environment.
+- [x] Verify Ruff and Pyright.
+- [x] Verify migration, database health, and config CLI commands using the
+  project module execution convention.
+
+Smart App Control blocked SQLAlchemy's prebuilt C extension. SQLAlchemy was
+rebuilt from source through uv with its optional C extensions disabled; Smart
+App Control remained enabled. SQLite migration and health commands then passed.
+No PostgreSQL connection or cloud resource was used.

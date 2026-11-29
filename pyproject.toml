@@ -4,13 +4,16 @@ version = "0.1.0"
 description = "A standalone Python application for tracking job opportunities"
 readme = "README.md"
 authors = [
-    { name = "lukkshh", email = "xlukkass@gmail.com" }
+    { name = "lukkshh", email = "lukkshh.dev@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "beautifulsoup4>=4.15.0",
     "httpx>=0.29.0",
     "playwright>=1.65.2",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.9",
 ]
 
 [dependency-groups]

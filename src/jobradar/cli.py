@@ -4,8 +4,12 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from dotenv import load_dotenv
+
 from jobradar import __version__
 from jobradar.config import ConfigurationError, DatabaseProvider, Settings
+from jobradar.database.engine import DatabaseConfigurationError
+from jobradar.database.migrations import check_database, upgrade_database
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,11 +39,22 @@ def build_parser() -> argparse.ArgumentParser:
         "show",
         help="Display non-secret configuration values.",
     )
+
+    database_parser = command_parsers.add_parser(
+        "db",
+        help="Inspect or migrate the configured database.",
+    )
+    database_commands = database_parser.add_subparsers(
+        dest="database_command", required=True
+    )
+    database_commands.add_parser("check", help="Check database connectivity.")
+    database_commands.add_parser("upgrade", help="Apply database migrations.")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a process exit code."""
+    load_dotenv()
     parser = build_parser()
     arguments = parser.parse_args(argv)
 
@@ -49,6 +64,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if arguments.command == "config":
         return _run_config_command(arguments.config_command)
+
+    if arguments.command == "db":
+        return _run_database_command(arguments.database_command)
 
     parser.error("unknown command")
 
@@ -79,3 +97,27 @@ def _print_safe_settings(settings: Settings) -> None:
         print("DATABASE_URL=<not used for SQLite>")
     else:
         print("DATABASE_URL=<configured; value hidden>")
+
+
+def _run_database_command(command: str) -> int:
+    try:
+        settings = Settings.from_environment()
+        if command == "check":
+            check_database(settings)
+            print("Database connection is healthy.")
+            return 0
+        if command == "upgrade":
+            upgrade_database(settings)
+            print("Database migrations are up to date.")
+            return 0
+    except (ConfigurationError, DatabaseConfigurationError) as error:
+        print(f"jobradar: database configuration error: {error}", file=sys.stderr)
+        return 2
+    except Exception as error:
+        print(
+            f"jobradar: database operation failed ({type(error).__name__}).",
+            file=sys.stderr,
+        )
+        return 1
+
+    raise AssertionError(f"Unhandled database command: {command}")

@@ -4,10 +4,9 @@
 
 - This is a Python-first standalone application. Keep the current phase narrow
   and implement only the user's requested phase.
-- Phases 0–3 are complete. Do not implement live source collection, database
-  models or migrations,
-  classification, desktop UI, or a website until the user explicitly requests
-  the relevant phase.
+- Phases 0–4 are complete. Phase 5 covers normalization and classification.
+  Do not implement live source collection, desktop UI, or a website before its
+  roadmap phase.
 - Put runtime code in `src/jobradar/` and tests in `tests/`. Keep modules small
   and avoid speculative layers or dependencies.
 - Read [Project](docs/PROJECT.md), [Architecture](docs/ARCHITECTURE.md),
@@ -26,6 +25,8 @@
   Maintain relationships among decisions, source adapters, schemas, features,
   known issues, verification, and next tasks. Update `PROGRESS.md` as work is
   completed; do not store secrets or unverified assumptions as facts.
+- Keep `.env` local and ignored. `.env.example` may contain safe defaults and
+  placeholders only; never store credentials in either committed files or logs.
 
 ## Python and Windows environment
 
