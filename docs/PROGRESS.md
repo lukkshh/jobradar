@@ -171,3 +171,20 @@ remains enabled.
 Tkinter 8.6 is available in the system Python. The GUI window was not launched
 in this non-interactive session; its query integration is covered through the
 shared service and unit tests.
+
+## Phase 11 - Optional local website (complete)
+
+- [x] Add a loopback-only, read-only JSON API that reuses the vacancy query
+  service and accepts bounded search, source, location, and page-size filters.
+- [x] Restrict serialized source links to HTTPS URLs on the registered source
+  hosts; reject API mutations and disable response caching.
+- [x] Add an optional Next.js local search page with query and source filters,
+  vacancy details, and user-clicked original listing links.
+- [x] Keep the website server-side connected to the local API; bind both
+  development and production servers to 127.0.0.1 and add no external assets.
+- [x] Verify the production build, 19 Python tests, Ruff, and Pyright.
+
+The production build completed with Next.js 16.2.0, Node.js 26.13.1, and
+React 19.2.0. The Python tests cover API filtering, serialization, and its
+loopback HTTP behavior. The site remains an optional local interface; Jobs.ge
+live collection remains disabled pending documented source authorization.

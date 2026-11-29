@@ -94,3 +94,10 @@ Implement the optional desktop client with the Python standard library and
 reuse the existing vacancy query service. The UI only searches locally stored
 data; collection remains in the CLI/source adapters. Opening a source listing
 requires a user click.
+
+## D-015 - Optional website stays local
+
+The Next.js website is an optional local vacancy browser. It calls a read-only
+Python API bound exclusively to loopback and does not expose vacancy data or a
+database connection publicly. The Python CLI and database remain usable without
+Node.js or the website.

@@ -88,6 +88,11 @@ def build_parser() -> argparse.ArgumentParser:
             "Browse locally stored vacancies with the standard-library Tkinter UI."
         ),
     )
+    api_parser = command_parsers.add_parser(
+        "api",
+        help="Serve the local read-only API for the optional web client.",
+    )
+    api_parser.add_argument("--port", type=_port_number, default=8765)
     return parser
 
 
@@ -129,6 +134,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.command == "desktop":
         return _run_desktop_command()
 
+    if arguments.command == "api":
+        return _run_api_command(arguments.port)
+
     parser.error("unknown command")
 
 
@@ -165,6 +173,28 @@ def _run_desktop_command() -> int:
             file=sys.stderr,
         )
         return 1
+    return 0
+
+
+def _port_number(value: str) -> int:
+    """Parse a TCP port in the valid user-space range."""
+    try:
+        port = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("must be an integer") from error
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("must be between 1 and 65535")
+    return port
+
+
+def _run_api_command(port: int) -> int:
+    try:
+        from jobradar.api import run_local_api
+
+        run_local_api(Settings.from_environment(), port)
+    except (ConfigurationError, OSError) as error:
+        print(f"jobradar: local API failed: {error}", file=sys.stderr)
+        return 2
     return 0
 
 

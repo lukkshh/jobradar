@@ -29,8 +29,9 @@ implementations. Keep command handlers thin and delegate to reusable services.
 
 ## Current phase
 
-Phases 0–10 are complete. The optional Tkinter desktop client uses the existing
-local vacancy services. The CLI imports local HTML and supports the documented
-findjobs.ge crawler feed. Jobs.ge live collection remains offline-only. The
-Next.js website remains a future option. See
+Phases 0–11 are complete. The optional Tkinter desktop client and local Next.js
+website use the existing vacancy services. The website calls a read-only API
+bound only to loopback and is not a public web service. The CLI imports local
+HTML and supports the documented findjobs.ge crawler feed. Jobs.ge live
+collection remains offline-only. See
 [Progress](PROGRESS.md) and [Roadmap](ROADMAP.md).

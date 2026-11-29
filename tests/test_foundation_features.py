@@ -2,12 +2,16 @@
 
 import asyncio
 import json
+import threading
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 import httpx
 import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
+from jobradar.api import _safe_source_url, make_local_server, parse_api_filters
 from jobradar.cli import build_parser
 from jobradar.config import ConfigurationError, DatabaseProvider, Settings
 from jobradar.database.engine import DatabaseConfigurationError
@@ -234,6 +238,79 @@ def test_desktop_search_controls_build_existing_vacancy_filters() -> None:
         limit=500,
     )
     assert all_source_filters == VacancyFilters(limit=500)
+
+
+def test_api_filters_are_bounded() -> None:
+    filters = parse_api_filters("q=python&source=findjobs_ge&limit=20")
+
+    assert filters == VacancyFilters(
+        query="python",
+        source="findjobs_ge",
+        limit=20,
+    )
+    with pytest.raises(ValueError, match="between 1 and 200"):
+        parse_api_filters("limit=201")
+    with pytest.raises(ValueError, match="200 characters"):
+        parse_api_filters("q=" + "x" * 201)
+
+
+def test_api_only_returns_registered_https_source_urls() -> None:
+    assert _safe_source_url(
+        "findjobs_ge", "https://findjobs.ge/en/vacancy/abc123"
+    ) == "https://findjobs.ge/en/vacancy/abc123"
+    assert _safe_source_url("findjobs_ge", "https://example.com/job") is None
+    assert _safe_source_url("findjobs_ge", "http://findjobs.ge/job") is None
+
+
+def test_local_api_reads_jobs_and_rejects_mutations(tmp_path) -> None:
+    settings = Settings.from_environment(
+        {"SQLITE_PATH": str(tmp_path / "api-check.db")}
+    )
+    upgrade_database(settings)
+    engine = create_database_engine(settings)
+    try:
+        with Session(engine) as session:
+            session.add(
+                Vacancy(
+                    source="findjobs_ge",
+                    source_id="abc123",
+                    source_title="Python Developer",
+                    source_url="https://findjobs.ge/en/vacancy/abc123-python",
+                    normalized_title="Python Developer",
+                    normalized_title_key="python developer",
+                    company="Example LLC",
+                    location="Tbilisi",
+                    category="it",
+                    technologies=["Python"],
+                )
+            )
+            session.commit()
+    finally:
+        engine.dispose()
+
+    server = make_local_server(settings, port=0)
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    api_url = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        with urlopen(f"{api_url}/api/jobs?q=python", timeout=5) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+            assert response.headers["Cache-Control"] == "no-store"
+        assert payload["count"] == 1
+        assert payload["jobs"][0]["source_title"] == "Python Developer"
+        assert payload["jobs"][0]["source_url"] == (
+            "https://findjobs.ge/en/vacancy/abc123-python"
+        )
+        assert "database_url" not in payload["jobs"][0]
+
+        request = Request(f"{api_url}/api/jobs", method="POST")
+        with pytest.raises(HTTPError) as error:
+            urlopen(request, timeout=5)
+        assert error.value.code == 405
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=5)
 
 
 def test_jobs_ge_live_collection_stays_disabled_after_http_410() -> None:

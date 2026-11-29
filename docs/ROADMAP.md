@@ -16,7 +16,8 @@ the next phase, following the user's instruction to proceed automatically.
 | 8 | GitHub Actions automation | Complete |
 | 9 | Additional Georgian employment sources | Complete |
 | 10 | Optional desktop application | Complete |
-| 11 | Optional Next.js website | Future option |
+| 11 | Optional Next.js local website | Complete |
 
-The desktop and website are optional future consumers of the shared vacancy
-data; neither is part of the current implementation scope.
+The desktop and website remain optional consumers of the shared vacancy data.
+The website is a local-only interface backed by a loopback read-only API; it
+does not expose collected vacancies over a public network interface.

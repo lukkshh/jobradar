@@ -80,6 +80,13 @@ vacancies through the same filtering service as the CLI, shows source links,
 and opens a listing only after the user selects it. It does not collect data
 itself or add runtime dependencies.
 
+The optional website lives in `web/` and uses Next.js server rendering to call
+the Python application's read-only `/api/jobs` endpoint. The API binds only to
+`127.0.0.1`, bounds filter inputs and result count, emits no-store JSON, and
+accepts no mutation methods. Source links are returned only for registered
+HTTPS source hosts. The website has no direct browser-to-database connection,
+does not expose the local API with CORS, and is not intended for public hosting.
+
 ## Planned technology stack
 
 | Area | Planned technology |
