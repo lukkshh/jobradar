@@ -1,4 +1,4 @@
-from jobradar import main
+from jobradar.cli import main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -35,6 +35,9 @@ fall back to SQLite after a PostgreSQL connection error. Never hardcode or
 commit credentials. Load production secrets through the execution environment
 or a secret manager.
 
+Phase 1 reads these values from the process environment. It does not load a
+`.env` file, create the SQLite file, or connect to either provider.
+
 ## Ownership and boundaries
 
 - Use SQLAlchemy 2 for the shared persistence boundary.

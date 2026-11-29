@@ -29,7 +29,7 @@ implementations. Keep command handlers thin and delegate to reusable services.
 
 ## Current phase
 
-Phase 0 documents skills, rules, architecture, and intended decisions. It does
-not implement scraping, database models/migrations, classification, a desktop
-application, or a website. See [Progress](PROGRESS.md) and
-[Roadmap](ROADMAP.md).
+Phase 0 is complete. Phase 1 is underway with environment-based configuration
+and a small CLI foundation. No scraping, database models/migrations,
+classification, desktop application, or website is implemented. See
+[Progress](PROGRESS.md) and [Roadmap](ROADMAP.md).

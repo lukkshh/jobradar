@@ -15,3 +15,18 @@ Python module error.
 
 No scraping, database models, migrations, classification, GUI, web application,
 or cloud resource has been implemented or provisioned.
+
+## Phase 1 — Python foundation, configuration, and CLI (complete)
+
+- [x] Add typed environment configuration for the planned SQLite and
+  PostgreSQL provider settings.
+- [x] Add a module CLI with help/version and real `config check` and
+  `config show` behavior. The check does not connect to a database; displayed
+  settings hide the PostgreSQL URL.
+- [x] Smoke-check help, version, SQLite configuration, and secret-safe
+  PostgreSQL configuration display with the official system Python.
+
+Phase 1 uses only the standard library. `uv.exe` remains blocked by Windows, so
+Pydantic Settings, Typer, and Rich were deferred rather than installed through
+another package manager. Automated config/CLI tests are deferred until the
+required uv module-based test command can run.

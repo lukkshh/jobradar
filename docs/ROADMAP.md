@@ -6,7 +6,7 @@ phases; wait for the user to request the next scope.
 | Phase | Scope | State |
 | --- | --- | --- |
 | 0 | Agent skills, project rules, and architecture documentation | Complete |
-| 1 | Python foundation, configuration, and CLI foundation | Planned |
+| 1 | Python foundation, configuration, and CLI foundation | Complete |
 | 2 | HTTPX and Playwright transport | Planned |
 | 3 | Jobs.ge investigation and offline parser; live integration only if authorized | Planned |
 | 4 | SQLite, SQLAlchemy, and Alembic | Planned |

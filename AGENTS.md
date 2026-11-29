@@ -4,9 +4,10 @@
 
 - This is a Python-first standalone application. Keep the current phase narrow
   and implement only the user's requested phase.
-- The current work is Phase 0: project skills, rules, and architecture. Do not
-  implement scraping, database models or migrations, classification, desktop
-  UI, or a website until the user explicitly requests the relevant phase.
+- Phase 0 is complete. The current work is Phase 1: Python configuration and
+  CLI foundation. Do not implement scraping, database models or migrations,
+  classification, desktop UI, or a website until the user explicitly requests
+  the relevant phase.
 - Put runtime code in `src/jobradar/` and tests in `tests/`. Keep modules small
   and avoid speculative layers or dependencies.
 - Read [Project](docs/PROJECT.md), [Architecture](docs/ARCHITECTURE.md),
@@ -31,6 +32,9 @@
 - Target the official system-installed Python 3.13. Do not install or select a
   uv-managed Python interpreter, and do not repeatedly recreate a working
   environment.
+- Use uv for Python dependency management; do not use pip as a workaround if uv
+  is blocked. Keep dependency-free foundation code in the standard library
+  where it meets the requested scope.
 - Keep runtime dependencies empty until a phase needs one. Add development
   tools through uv's project dependency groups and keep `uv.lock` in sync.
 - Windows Smart App Control is enabled and must remain enabled. Do not disable

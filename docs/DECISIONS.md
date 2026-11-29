@@ -48,3 +48,12 @@ Keep durable project context in concise, version-controlled Markdown. The
 relationships are linked through `PROJECT.md`, `ARCHITECTURE.md`, this decision
 log, `DATABASE.md`, source notes, `PROGRESS.md`, and `ROADMAP.md`. No memory
 database or application dependency is needed at this scale.
+
+## D-009 — Dependency-free Phase 1 configuration and CLI
+
+Phase 1 uses the Python standard library (`dataclasses`, `pathlib`, environment
+variables, and `argparse`) for configuration and CLI commands. The configured
+uv launcher currently fails with Windows “Access is denied”; do not work around
+that by installing packages with pip or installing another Python. Pydantic
+Settings, Typer, and Rich remain planned choices and can be adopted when uv is
+available and the user asks for the relevant implementation.

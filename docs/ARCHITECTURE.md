@@ -49,15 +49,20 @@ and delegate to reusable application services. The planned examples are in
 [the planned command set](PROJECT.md#planned-cli); they are not implemented
 placeholders.
 
+Phase 1 currently provides only `--help`, `--version`, and real `config check`
+and `config show` commands. Configuration is read from process environment
+variables. `config check` validates values without touching the filesystem or
+connecting to a database; `config show` never prints `DATABASE_URL`.
+
 ## Planned technology stack
 
 | Area | Planned technology |
 | --- | --- |
 | Runtime and packaging | Python 3.13, uv |
 | HTTP/browser transport | HTTPX, Playwright |
-| HTML parsing and validation | BeautifulSoup4, lxml, Pydantic, Pydantic Settings |
+| HTML parsing and validation | BeautifulSoup4, lxml, Pydantic, Pydantic Settings (planned) |
 | Persistence and migrations | SQLAlchemy 2, Alembic, Psycopg 3, SQLite, Neon PostgreSQL |
-| CLI output | Typer, Rich |
+| CLI output | Typer, Rich (planned; the dependency-free foundation currently uses `argparse`) |
 | Quality checks | pytest, Ruff, Pyright |
 | Scheduling | GitHub Actions |
 
