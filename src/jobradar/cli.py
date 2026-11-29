@@ -1,8 +1,8 @@
 """Command-line interface for JobRadar."""
 
 import argparse
-from collections.abc import Sequence
 import sys
+from collections.abc import Sequence
 
 from jobradar import __version__
 from jobradar.config import ConfigurationError, DatabaseProvider, Settings

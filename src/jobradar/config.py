@@ -1,9 +1,9 @@
 """Application configuration loaded from process environment variables."""
 
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
-import os
 from pathlib import Path
 from urllib.parse import urlsplit
 

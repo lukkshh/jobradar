@@ -4,8 +4,8 @@
 
 - This is a Python-first standalone application. Keep the current phase narrow
   and implement only the user's requested phase.
-- Phase 0 is complete. The current work is Phase 1: Python configuration and
-  CLI foundation. Do not implement scraping, database models or migrations,
+- Phases 0 and 1 are complete. Phase 2 adds generic HTTPX and Playwright
+  transport. Do not implement source scraping, database models or migrations,
   classification, desktop UI, or a website until the user explicitly requests
   the relevant phase.
 - Put runtime code in `src/jobradar/` and tests in `tests/`. Keep modules small

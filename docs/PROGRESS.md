@@ -30,3 +30,23 @@ Phase 1 uses only the standard library. `uv.exe` remains blocked by Windows, so
 Pydantic Settings, Typer, and Rich were deferred rather than installed through
 another package manager. Automated config/CLI tests are deferred until the
 required uv module-based test command can run.
+
+## Phase 2 — HTTPX and Playwright transport (complete)
+
+- [x] Add HTTPX async transport with timeouts, bounded connections, redirect
+  handling, and explicit resource cleanup.
+- [x] Add Playwright async transport with isolated browser contexts, navigation
+  timeout, and explicit page/context/browser cleanup.
+- [x] Add shared response and sanitized transport error types.
+- [x] Configure HTTPX and Playwright runtime dependencies through uv.
+- [x] Verify Ruff and Pyright.
+
+No browser binaries were installed and no live network requests were made.
+Source-specific collection, selectors, retries, and rate limits remain in
+Phase 3 or later; neither transport attempts to evade access controls.
+
+## Phase 3 — Jobs.ge investigation and offline parser (in progress)
+
+Review current public source guidance and document authorization constraints
+before implementing any source-specific parser. Parser inputs must be offline,
+reviewable fixtures; live integration remains gated on source authorization.

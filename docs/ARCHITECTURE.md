@@ -16,8 +16,8 @@ Source-independent domain and ports
                                 └── Neon PostgreSQL
 ```
 
-This is a direction for later phases, not a request to create these modules
-now. Keep the engine generic: each source adapter owns its selectors, request
+The generic HTTPX and Playwright transport modules are implemented in Phase 2.
+Keep the engine generic: each source adapter owns its selectors, request
 details, and extraction. Application services must not depend on a specific
 database provider. Future desktop or web consumers can call the same services
 or read the shared PostgreSQL data without moving source-specific logic into
@@ -59,7 +59,7 @@ connecting to a database; `config show` never prints `DATABASE_URL`.
 | Area | Planned technology |
 | --- | --- |
 | Runtime and packaging | Python 3.13, uv |
-| HTTP/browser transport | HTTPX, Playwright |
+| HTTP/browser transport | HTTPX, Playwright (generic adapters implemented in Phase 2) |
 | HTML parsing and validation | BeautifulSoup4, lxml, Pydantic, Pydantic Settings (planned) |
 | Persistence and migrations | SQLAlchemy 2, Alembic, Psycopg 3, SQLite, Neon PostgreSQL |
 | CLI output | Typer, Rich (planned; the dependency-free foundation currently uses `argparse`) |

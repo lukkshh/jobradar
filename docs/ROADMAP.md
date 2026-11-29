@@ -1,14 +1,14 @@
 # Implementation roadmap
 
-Implement phases incrementally. A phase is not authorization to start later
-phases; wait for the user to request the next scope.
+Implement phases incrementally. Finish and commit each phase before moving to
+the next phase, following the user's instruction to proceed automatically.
 
 | Phase | Scope | State |
 | --- | --- | --- |
 | 0 | Agent skills, project rules, and architecture documentation | Complete |
 | 1 | Python foundation, configuration, and CLI foundation | Complete |
-| 2 | HTTPX and Playwright transport | Planned |
-| 3 | Jobs.ge investigation and offline parser; live integration only if authorized | Planned |
+| 2 | HTTPX and Playwright transport | Complete |
+| 3 | Jobs.ge investigation and offline parser; live integration only if authorized | In progress |
 | 4 | SQLite, SQLAlchemy, and Alembic | Planned |
 | 5 | Vacancy normalization, classification, and deduplication | Planned |
 | 6 | CLI scraping, filtering, search, and exports | Planned |

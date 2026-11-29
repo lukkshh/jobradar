@@ -29,7 +29,7 @@ implementations. Keep command handlers thin and delegate to reusable services.
 
 ## Current phase
 
-Phase 0 is complete. Phase 1 is underway with environment-based configuration
-and a small CLI foundation. No scraping, database models/migrations,
+Phases 0–2 are complete. Phase 3 is underway with source policy investigation
+and an offline parser. No live scraping, database models/migrations,
 classification, desktop application, or website is implemented. See
 [Progress](PROGRESS.md) and [Roadmap](ROADMAP.md).
