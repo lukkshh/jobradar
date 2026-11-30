@@ -45,6 +45,19 @@ No browser binaries were installed and no live network requests were made.
 Source-specific collection, selectors, retries, and rate limits remain for
 later phases; neither transport attempts to evade access controls.
 
+The browser transport was subsequently updated to use standard Playwright
+Chromium without a browser-channel or user-agent override. It supports headed
+and headless launch, applies a configurable per-instance navigation interval
+(2 seconds by default), uses bounded navigation timeouts, propagates
+cancellation, and closes each page and browser context on completion or error.
+Its local fixture-server checks passed for rendered HTML, rate limiting,
+navigation timeout, cancellation/reuse, and headed launch configuration. HTTPX
+remains a separate transport; findjobs.ge explicitly selects HTTP and Jobs.ge
+selects browser while live collection remains disabled. Playwright 1.65.2 and
+its Chromium browser were already present in the project environment. This
+environment blocks launching `uv.exe` with Windows "Access is denied", so no
+additional uv install/sync was performed.
+
 ## Phase 3 — Jobs.ge investigation and offline parser (complete)
 
 - [x] Review the current public listing, FAQ, and contact page; record evidence
@@ -186,5 +199,22 @@ shared service and unit tests.
 
 The production build completed with Next.js 16.2.0, Node.js 26.13.1, and
 React 19.2.0. The Python tests cover API filtering, serialization, and its
-loopback HTTP behavior. The site remains an optional local interface; Jobs.ge
-live collection remains disabled pending documented source authorization.
+loopback HTTP behavior. The site remains an optional local interface. Jobs.ge
+live collection was subsequently enabled under its current permissive robots
+rules and five-second crawl delay; see the source investigation below.
+
+## Jobs.ge browser scraper update (2026-11-30)
+
+- [x] Verify the current `/ge/` listing and one detail page with standard
+  Playwright Chromium; both returned HTTP 200 at their requested URLs.
+- [x] Verify `robots.txt` allows `User-agent: *` outside excluded admin/client
+  paths and specifies a five-second crawl delay.
+- [x] Add a Pydantic vacancy model, rendered listing/detail extraction,
+  category and page query support, and a `jobs-ge` CLI path with JSON output.
+- [x] Apply the robots check and five-second interval to live navigation.
+
+Ordinary HTTPX could not be compared in this environment: the socket was
+blocked locally with Windows `WinError 10013`, before an HTTP response. The
+existing `uv.exe` is also blocked by Windows Application Control, and the
+existing environment does not have Pydantic; `uv.lock` synchronization and
+full CLI collection remain unverified here.

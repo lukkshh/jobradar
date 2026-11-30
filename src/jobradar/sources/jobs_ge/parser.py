@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 JOBS_GE_BASE_URL = "https://jobs.ge/"
 
@@ -15,6 +15,7 @@ class JobsGeListingItem:
     source_id: str
     source_title: str
     url: str
+    company: str | None = None
 
 
 def parse_listing(
@@ -51,12 +52,29 @@ def parse_listing(
         if not source_id or not source_title or source_id in seen_ids:
             continue
 
+        row = anchor.find_parent("tr")
+        company_anchor = next(
+            (
+                candidate
+                for candidate in row.find_all("a", href=True)
+                if candidate is not anchor
+                and candidate.get_text(" ", strip=True)
+                and parse_qs(urlsplit(str(candidate["href"])).query).get("view")
+                != ["jobs"]
+            ),
+            None,
+        ) if isinstance(row, Tag) else None
+        company = (
+            company_anchor.get_text(" ", strip=True) if company_anchor else None
+        )
+
         seen_ids.add(source_id)
         results.append(
             JobsGeListingItem(
                 source_id=source_id,
                 source_title=source_title,
                 url=url,
+                company=company or None,
             )
         )
 

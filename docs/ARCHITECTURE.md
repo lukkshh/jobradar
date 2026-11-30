@@ -33,8 +33,12 @@ Source-independent domain and ports
 ```
 
 The generic HTTPX and Playwright transport modules are implemented in Phase 2.
-Keep the engine generic: each source adapter owns its selectors, request
-details, and extraction. Application services must not depend on a specific
+Playwright uses standard Chromium with headed/headless configuration,
+navigation timeouts, a conservative per-instance request interval, and
+deterministic cancellation cleanup. It does not override the browser identity
+or switch transports after a denial. Keep the engine generic: each source
+adapter owns its selectors, request details, and extraction. Application
+services must not depend on a specific
 database provider. Future desktop or web consumers can call the same services
 or read the shared PostgreSQL data without moving source-specific logic into
 the user interface.
@@ -71,9 +75,15 @@ check`, `db upgrade`, `scrape`, `jobs list`, `jobs stats`, and
 source-approved live page. Live collection validates the source URL; adapters
 with published crawler rules are checked against robots.txt and use their
 declared identity. The findjobs.ge adapter is limited to crawler page 1.
-Jobs.ge currently remains offline-only. The CLI loads `.env` without
+Jobs.ge uses standard Chromium after checking current robots rules and applies
+the published five-second crawl delay. The CLI loads `.env` without
 overriding process environment values. `config show` never prints
 `DATABASE_URL`.
+
+Each source adapter may pin live collection to `http` or `browser`; the CLI
+rejects a mismatched transport and never falls back after an HTTP or navigation
+denial. findjobs.ge pins HTTPX to preserve its documented crawler identity.
+Jobs.ge pins standard Chromium and verifies robots rules before each run.
 
 The optional desktop command uses standard-library Tkinter. It queries stored
 vacancies through the same filtering service as the CLI, shows source links,

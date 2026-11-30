@@ -3,6 +3,10 @@
 import asyncio
 import json
 import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -34,6 +38,8 @@ from jobradar.sources.registry import available_sources
 from jobradar.transport import (
     DEFAULT_USER_AGENT,
     HTTPXTransport,
+    PlaywrightTransport,
+    RequestFailedError,
     ResponseStatusError,
 )
 from jobradar.ui.desktop import ALL_SOURCES, filters_from_controls
@@ -150,12 +156,8 @@ def test_query_statistics_and_exports_work_for_imported_vacancies(tmp_path) -> N
                 VacancyFilters(query="python", technology="Python", limit=5),
             )
             total, categories, sources = vacancy_statistics(session)
-            json_count = export_vacancies(
-                matches, tmp_path / "jobs.json", "json"
-            )
-            csv_count = export_vacancies(
-                matches, tmp_path / "jobs.csv", "csv"
-            )
+            json_count = export_vacancies(matches, tmp_path / "jobs.json", "json")
+            csv_count = export_vacancies(matches, tmp_path / "jobs.csv", "csv")
     finally:
         engine.dispose()
 
@@ -164,12 +166,8 @@ def test_query_statistics_and_exports_work_for_imported_vacancies(tmp_path) -> N
     assert categories["it"] == 1
     assert sources["jobs_ge"] == 2
     assert json_count == csv_count == 1
-    assert "Python Developer" in (tmp_path / "jobs.json").read_text(
-        encoding="utf-8"
-    )
-    assert "Python Developer" in (tmp_path / "jobs.csv").read_text(
-        encoding="utf-8-sig"
-    )
+    assert "Python Developer" in (tmp_path / "jobs.json").read_text(encoding="utf-8")
+    assert "Python Developer" in (tmp_path / "jobs.csv").read_text(encoding="utf-8-sig")
 
 
 def test_findjobs_adapter_parses_safe_vacancy_json() -> None:
@@ -215,9 +213,7 @@ def test_findjobs_live_url_is_limited_to_documented_first_page() -> None:
     adapter = FindJobsGeAdapter()
 
     assert adapter.allows_live_url(adapter.listing_url)
-    assert not adapter.allows_live_url(
-        "https://findjobs.ge/crawl/vacancies/en/2.json"
-    )
+    assert not adapter.allows_live_url("https://findjobs.ge/crawl/vacancies/en/2.json")
     assert not adapter.allows_live_url("https://findjobs.ge/crawl/stats.json")
 
 
@@ -255,9 +251,10 @@ def test_api_filters_are_bounded() -> None:
 
 
 def test_api_only_returns_registered_https_source_urls() -> None:
-    assert _safe_source_url(
-        "findjobs_ge", "https://findjobs.ge/en/vacancy/abc123"
-    ) == "https://findjobs.ge/en/vacancy/abc123"
+    assert (
+        _safe_source_url("findjobs_ge", "https://findjobs.ge/en/vacancy/abc123")
+        == "https://findjobs.ge/en/vacancy/abc123"
+    )
     assert _safe_source_url("findjobs_ge", "https://example.com/job") is None
     assert _safe_source_url("findjobs_ge", "http://findjobs.ge/job") is None
 
@@ -313,11 +310,14 @@ def test_local_api_reads_jobs_and_rejects_mutations(tmp_path) -> None:
         worker.join(timeout=5)
 
 
-def test_jobs_ge_live_collection_stays_disabled_after_http_410() -> None:
+def test_jobs_ge_live_collection_uses_browser_and_current_robots_policy() -> None:
     adapter = JobsGeAdapter()
 
-    assert adapter.live_enabled is False
+    assert adapter.live_enabled is True
+    assert adapter.live_transport == "browser"
+    assert adapter.robots_url == "https://jobs.ge/robots.txt"
     assert adapter.allows_live_url(adapter.listing_url)
+    assert FindJobsGeAdapter().live_transport == "http"
 
 
 def test_http_transport_sends_product_user_agent_and_keeps_error_status() -> None:
@@ -353,3 +353,139 @@ def test_http_transport_does_not_retry_a_gone_response() -> None:
     with pytest.raises(ResponseStatusError, match="status 410"):
         asyncio.run(fetch())
     assert request_count == 1
+
+
+@contextmanager
+def _local_browser_fixture_server(
+    slow_request_started: threading.Event | None = None,
+) -> Iterator[str]:
+    class FixtureHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/slow":
+                if slow_request_started is not None:
+                    slow_request_started.set()
+                time.sleep(0.5)
+            body = b"<!doctype html><html><body><h1>Fixture Vacancy</h1></body></html>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except BrokenPipeError:
+                pass
+
+        def log_message(self, format: str, *args: object) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join(timeout=5)
+
+
+def test_playwright_chromium_fetches_local_fixture_and_rate_limits() -> None:
+    with _local_browser_fixture_server() as base_url:
+
+        async def fetch_fixture() -> tuple[str, float, str]:
+            async with PlaywrightTransport(
+                timeout_seconds=5,
+                min_interval_seconds=0.1,
+            ) as browser:
+                started_at = asyncio.get_running_loop().time()
+                first = await browser.fetch(f"{base_url}/jobs")
+                second = await browser.fetch(f"{base_url}/jobs")
+                elapsed = asyncio.get_running_loop().time() - started_at
+                return first.text + second.text, elapsed, await browser.user_agent()
+
+        content, elapsed, user_agent = asyncio.run(fetch_fixture())
+
+    assert content.count("Fixture Vacancy") == 2
+    assert elapsed >= 0.09
+    assert "Chrome/" in user_agent
+
+
+def test_playwright_transport_can_launch_headed_chromium(monkeypatch) -> None:
+    launch_modes: list[bool] = []
+
+    class FixtureContext:
+        async def close(self) -> None:
+            pass
+
+    class FixtureBrowser:
+        async def new_context(self) -> FixtureContext:
+            return FixtureContext()
+
+        async def close(self) -> None:
+            pass
+
+    class FixtureChromium:
+        async def launch(self, *, headless: bool) -> FixtureBrowser:
+            launch_modes.append(headless)
+            return FixtureBrowser()
+
+    class FixturePlaywright:
+        chromium = FixtureChromium()
+
+        async def __aenter__(self) -> "FixturePlaywright":
+            return self
+
+        async def __aexit__(self, *args: object) -> None:
+            pass
+
+    monkeypatch.setattr(
+        "jobradar.transport.playwright.async_playwright",
+        lambda: FixturePlaywright(),
+    )
+
+    async def open_headed_browser() -> None:
+        async with PlaywrightTransport(headless=False, min_interval_seconds=0):
+            pass
+
+    asyncio.run(open_headed_browser())
+
+    assert launch_modes == [False]
+
+
+def test_playwright_cancellation_closes_page_and_allows_reuse() -> None:
+    slow_request_started = threading.Event()
+    with _local_browser_fixture_server(slow_request_started) as base_url:
+
+        async def cancel_navigation() -> str:
+            async with PlaywrightTransport(
+                timeout_seconds=5,
+                min_interval_seconds=0,
+            ) as browser:
+                navigation = asyncio.create_task(browser.fetch(f"{base_url}/slow"))
+                reached_server = await asyncio.to_thread(
+                    slow_request_started.wait,
+                    3,
+                )
+                assert reached_server
+                navigation.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await navigation
+                return (await browser.fetch(f"{base_url}/jobs")).text
+
+        content = asyncio.run(cancel_navigation())
+
+    assert "Fixture Vacancy" in content
+
+
+def test_playwright_navigation_timeout_is_reported() -> None:
+    with _local_browser_fixture_server() as base_url:
+
+        async def fetch_slow_page() -> None:
+            async with PlaywrightTransport(
+                timeout_seconds=0.1,
+                min_interval_seconds=0,
+            ) as browser:
+                await browser.fetch(f"{base_url}/slow")
+
+        with pytest.raises(RequestFailedError, match="Browser navigation failed"):
+            asyncio.run(fetch_slow_page())

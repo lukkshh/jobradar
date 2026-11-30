@@ -1,9 +1,10 @@
 """Playwright-based asynchronous browser page transport."""
 
+import asyncio
+import math
 import re
 from contextlib import AsyncExitStack
 from types import TracebackType
-from typing import Literal
 
 from playwright.async_api import (
     Browser,
@@ -14,8 +15,6 @@ from playwright.async_api import (
 from playwright.async_api import Error as PlaywrightError
 
 from jobradar.transport.types import PageResponse, RequestFailedError
-
-BrowserName = Literal["chromium", "firefox", "webkit"]
 
 
 class PlaywrightTransport:
@@ -29,19 +28,19 @@ class PlaywrightTransport:
     def __init__(
         self,
         *,
-        browser_name: BrowserName = "chromium",
-        browser_channel: str | None = None,
         headless: bool = True,
         timeout_seconds: float = 30.0,
-        user_agent: str | None = None,
+        min_interval_seconds: float = 2.0,
     ) -> None:
-        if timeout_seconds <= 0:
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be greater than zero.")
-        self._browser_name = browser_name
-        self._browser_channel = browser_channel
+        if not math.isfinite(min_interval_seconds) or min_interval_seconds < 0:
+            raise ValueError("min_interval_seconds must be finite and non-negative.")
         self._headless = headless
         self._timeout_ms = int(timeout_seconds * 1000)
-        self._user_agent = user_agent
+        self._min_interval_seconds = min_interval_seconds
+        self._navigation_lock = asyncio.Lock()
+        self._next_navigation_at = 0.0
         self._exit_stack: AsyncExitStack | None = None
         self._playwright: Playwright | None = None
         self._browser: Browser | None = None
@@ -56,18 +55,10 @@ class PlaywrightTransport:
         try:
             playwright = await exit_stack.enter_async_context(async_playwright())
             self._playwright = playwright
-            browser_type = getattr(playwright, self._browser_name)
-            browser = await browser_type.launch(
-                channel=self._browser_channel,
-                headless=self._headless,
-            )
+            browser = await playwright.chromium.launch(headless=self._headless)
             self._browser = browser
             exit_stack.push_async_callback(browser.close)
-            context = (
-                await browser.new_context()
-                if self._user_agent is None
-                else await browser.new_context(user_agent=self._user_agent)
-            )
+            context = await browser.new_context()
             self._context = context
             exit_stack.push_async_callback(context.close)
         except BaseException:
@@ -91,15 +82,18 @@ class PlaywrightTransport:
         if exit_stack is not None:
             await exit_stack.aclose()
 
-    async def fetch(self, url: str) -> PageResponse:
+    async def fetch(
+        self, url: str, *, wait_for_selector: str | None = None
+    ) -> PageResponse:
         """Render a URL and return the main document response and page HTML."""
         if self._context is None:
-            raise RuntimeError(
-                "Use PlaywrightTransport inside an 'async with' block."
-            )
+            raise RuntimeError("Use PlaywrightTransport inside an 'async with' block.")
 
+        await self._wait_for_navigation_slot()
         page = await self._context.new_page()
         try:
+            page.set_default_timeout(self._timeout_ms)
+            page.set_default_navigation_timeout(self._timeout_ms)
             response = await page.goto(
                 url,
                 wait_until="domcontentloaded",
@@ -108,6 +102,10 @@ class PlaywrightTransport:
             if response is None:
                 raise RequestFailedError(
                     "Browser navigation did not return a main document response."
+                )
+            if wait_for_selector is not None and response.status < 400:
+                await page.locator(wait_for_selector).first.wait_for(
+                    state="attached", timeout=self._timeout_ms
                 )
             text = await page.content()
             return PageResponse(
@@ -121,8 +119,35 @@ class PlaywrightTransport:
         except PlaywrightError as error:
             network_error = re.search(r"net::ERR_[A-Z_]+", str(error))
             detail = network_error.group(0) if network_error else type(error).__name__
+            raise RequestFailedError(f"Browser navigation failed ({detail}).") from None
+        finally:
+            await page.close()
+
+    async def user_agent(self) -> str:
+        """Return Chromium's actual user agent without overriding it."""
+        if self._context is None:
+            raise RuntimeError("Use PlaywrightTransport inside an 'async with' block.")
+
+        page = await self._context.new_page()
+        try:
+            user_agent = await page.evaluate("navigator.userAgent")
+            if not isinstance(user_agent, str):
+                raise RequestFailedError("Browser did not report a user agent.")
+            return user_agent
+        except PlaywrightError as error:
             raise RequestFailedError(
-                f"Browser navigation failed ({detail})."
+                f"Browser initialization failed ({type(error).__name__})."
             ) from None
         finally:
             await page.close()
+
+    async def _wait_for_navigation_slot(self) -> None:
+        async with self._navigation_lock:
+            loop = asyncio.get_running_loop()
+            now = loop.time()
+            wait_seconds = max(0.0, self._next_navigation_at - now)
+            self._next_navigation_at = (
+                max(now, self._next_navigation_at) + self._min_interval_seconds
+            )
+            if wait_seconds:
+                await asyncio.sleep(wait_seconds)

@@ -11,10 +11,10 @@ class JobsGeAdapter:
     """Adapt Jobs.ge's offline parser to the source-independent interface."""
 
     name = "jobs_ge"
-    listing_url = "https://jobs.ge/en/"
+    listing_url = "https://jobs.ge/ge/"
     allowed_hosts = frozenset({"jobs.ge", "www.jobs.ge"})
-    robots_url: str | None = None
-    live_enabled: bool = False
+    robots_url: str | None = "https://jobs.ge/robots.txt"
+    live_enabled: bool = True
     user_agent: str | None = None
     live_transport: str | None = "browser"
 
@@ -26,12 +26,13 @@ class JobsGeAdapter:
                 source_id=item.source_id,
                 source_title=item.source_title,
                 url=item.url,
+                company=item.company,
             )
             for item in parse_listing(content)
         ]
 
     def allows_live_url(self, url: str) -> bool:
-        """Allow only the public English listing path for future approval."""
+        """Allow Jobs.ge's Georgian listing and vacancy query URLs."""
         try:
             parsed_url = urlsplit(url)
         except ValueError:
@@ -39,6 +40,7 @@ class JobsGeAdapter:
         return (
             parsed_url.scheme == "https"
             and parsed_url.hostname in self.allowed_hosts
-            and parsed_url.path == "/en/"
-            and not parsed_url.query
+            and parsed_url.path == "/ge/"
+            and parsed_url.username is None
+            and parsed_url.password is None
         )

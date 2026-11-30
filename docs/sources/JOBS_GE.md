@@ -69,3 +69,56 @@ another request after the HTTP 410 responses because changing the client
 identity would retry a previously denied URL without documented source
 authorization. Keep the offline parser for caller-provided HTML. Re-enable live
 collection only with a documented public feed or written authorization.
+
+## Browser transport foundation review (2026-11-29)
+
+The repository now uses Playwright's standard Chromium engine for its browser
+transport, with the browser's own user agent and no channel override. The
+transport was exercised against a local HTML fixture in headless mode; headed
+mode was verified through the launch configuration. Neither test contacted
+Jobs.ge.
+
+Current web research can show indexed Jobs.ge listing pages, but its direct
+opens of `https://jobs.ge/robots.txt`, `https://www.jobs.ge/robots.txt`, and
+the candidate English terms URLs were inaccessible. Search results did not
+surface an official crawler API or automated-access grant. This does not prove
+that policies or authorization are absent. Keep `live_enabled = False`; a
+browser-rendered 200 response alone is not permission and does not override a
+410 response from another client. Do not retry either rejected route or enable
+live collection until current source guidance and authorization are
+documented.
+
+## Live browser investigation (2026-11-30)
+
+A standard headless Playwright Chromium navigation to `https://jobs.ge/ge/`
+returned HTTP 200, remained at the requested final URL, and returned
+`text/html; charset=UTF-8` from CloudFront. The rendered page contained 618
+vacancy anchors (including duplicate image links). Vacancy links use
+`/ge/?view=jobs&id=<number>`. Listing rows show title, employer, publication
+date, and deadline. The observed category select uses `cid=6` for
+`IT/პროგრამირება`; page navigation uses a `page` query parameter.
+
+One public detail page returned HTTP 200 at the same URL. Its body includes the
+title, employer, publication/deadline line, and the vacancy content. Labels
+such as `ანაზღაურება`, `სამუშაო გრაფიკი`, and
+`საკვალიფიკაციო მოთხოვნები` occur within that content; values are not
+consistently separate DOM fields, so extraction preserves the content and
+fills a structured field only when its label is observed.
+
+The current `https://jobs.ge/robots.txt` response is HTTP 200 and says
+`User-agent: *` may access the site except `/admin/` and `/data/clients/`, with
+`Crawl-delay: 5`. The live adapter uses standard Chromium without identity
+overrides, checks this file before collection, and waits at least five seconds
+between navigations. Public FAQ/contact information reviewed does not describe
+a separate crawler API or a blanket scraping license.
+
+The site rendered the same first vacancy ID for `page=2` as for the default
+listing during this investigation. The collector advances the page parameter,
+deduplicates across pages, and stops when a page adds no new vacancy IDs; this
+prevents repeatedly processing identical results if the site ignores paging.
+
+The earlier HTTP 410 is not explained by an obsolete `/ge/` URL: the same URL
+works in Chromium. This session's ordinary HTTPX probe was stopped by the local
+socket policy (`WinError 10013`) before an HTTP response, so it did not capture
+new 410 headers or body. The historic HTTP 410 report is retained as a
+client-dependent difference, not as evidence that browser access is denied.

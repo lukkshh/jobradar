@@ -61,13 +61,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     from jobradar.sources.registry import available_sources
 
-    scrape_parser.add_argument("--source", choices=available_sources(), required=True)
+    scrape_parser.add_argument(
+        "--source", choices=(*available_sources(), "jobs-ge"), required=True
+    )
     scrape_input = scrape_parser.add_mutually_exclusive_group()
     scrape_input.add_argument("--html-file", type=str)
     scrape_input.add_argument("--url", type=str)
     scrape_parser.add_argument(
         "--transport", choices=("http", "browser"), default="http"
     )
+    scrape_parser.add_argument("--limit", type=_positive_integer)
+    scrape_parser.add_argument("--headed", action="store_true")
+    scrape_parser.add_argument("--category")
+    scrape_parser.add_argument("--output", type=str)
 
     jobs_parser = command_parsers.add_parser("jobs", help="Query stored vacancies.")
     jobs_commands = jobs_parser.add_subparsers(dest="jobs_command", required=True)
@@ -116,6 +122,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_database_command(arguments.database_command)
 
     if arguments.command == "scrape":
+        if arguments.source in {"jobs-ge", "jobs_ge"}:
+            return _run_jobs_ge_scrape(
+                limit=arguments.limit or 10,
+                headed=arguments.headed,
+                category=arguments.category,
+                output=arguments.output,
+            )
         return _run_scrape_command(
             arguments.source,
             arguments.html_file,
@@ -174,6 +187,98 @@ def _run_desktop_command() -> int:
         )
         return 1
     return 0
+
+
+async def _collect_jobs_ge(*, limit: int, headed: bool, category: str | None):
+    """Navigate listing and vacancy details using standard Chromium."""
+    from jobradar.sources.jobs_ge.scraper import (
+        listing_page_url,
+        parse_detail_page,
+        parse_listing_page,
+    )
+    from jobradar.transport import PlaywrightTransport
+
+    listing_page_url(1, category=category)
+    vacancies = []
+    seen_ids: set[str] = set()
+    async with PlaywrightTransport(
+        headless=not headed, timeout_seconds=30, min_interval_seconds=5
+    ) as browser:
+        robots_response = await browser.fetch("https://jobs.ge/robots.txt")
+        if robots_response.status_code >= 400:
+            raise RuntimeError(
+                f"Could not verify robots.txt (HTTP {robots_response.status_code})."
+            )
+        user_agent = await browser.user_agent()
+        robots = RobotFileParser("https://jobs.ge/robots.txt")
+        robots.parse(robots_response.text.splitlines())
+        if not robots.can_fetch(user_agent, "https://jobs.ge/ge/"):
+            raise RuntimeError("Jobs.ge robots.txt disallows this browser.")
+        crawl_delay = robots.crawl_delay(user_agent)
+        required_delay = float(crawl_delay) if crawl_delay is not None else 5.0
+        if required_delay > 5:
+            raise RuntimeError(
+                f"Jobs.ge robots.txt requires a {required_delay:g}-second delay; "
+                "increase the configured browser interval before collecting."
+            )
+        for page_number in range(1, 100):
+            url = listing_page_url(page_number, category=category)
+            print(f"Loading listing page {page_number}: {url}")
+            response = await browser.fetch(
+                url, wait_for_selector='a[href*="view=jobs"]'
+            )
+            if urlsplit(response.final_url).hostname not in {
+                "jobs.ge",
+                "www.jobs.ge",
+            }:
+                raise RuntimeError(
+                    f"Listing redirected outside Jobs.ge: {response.final_url}"
+                )
+            if response.status_code >= 400:
+                raise RuntimeError(
+                    "Listing navigation returned HTTP "
+                    f"{response.status_code} at {response.final_url}"
+                )
+            page_vacancies = [
+                vacancy
+                for vacancy in parse_listing_page(response.text, response.final_url)
+                if vacancy.external_id not in seen_ids
+            ]
+            if not page_vacancies:
+                break
+            for vacancy in page_vacancies:
+                seen_ids.add(vacancy.external_id)
+                detail = await browser.fetch(vacancy.vacancy_url)
+                if urlsplit(detail.final_url).hostname not in {
+                    "jobs.ge",
+                    "www.jobs.ge",
+                }:
+                    raise RuntimeError(
+                        f"Vacancy redirected outside Jobs.ge: {detail.final_url}"
+                    )
+                if detail.status_code >= 400:
+                    print(
+                        f"Navigation error for vacancy {vacancy.external_id}: "
+                        f"HTTP {detail.status_code} at {detail.final_url}",
+                        file=sys.stderr,
+                    )
+                    if detail.status_code in {401, 403, 410, 429, 451}:
+                        raise RuntimeError(
+                            f"Jobs.ge denied vacancy navigation with HTTP "
+                            f"{detail.status_code}; stopping without retry."
+                        )
+                    vacancies.append(vacancy)
+                else:
+                    vacancies.append(
+                        parse_detail_page(detail.text, vacancy, detail.final_url)
+                    )
+                print(
+                    f"Extracted {len(vacancies)}/{limit}: {vacancy.title} "
+                    f"(id={vacancy.external_id})"
+                )
+                if len(vacancies) >= limit:
+                    return vacancies
+    return vacancies
 
 
 def _port_number(value: str) -> int:
@@ -301,9 +406,7 @@ def _run_scrape_command(
 
             adapter = get_source_adapter(source)
             if not adapter.live_enabled:
-                raise ValueError(
-                    f"Live collection is disabled for source {source!r}."
-                )
+                raise ValueError(f"Live collection is disabled for source {source!r}.")
             if (
                 adapter.live_transport is not None
                 and transport != adapter.live_transport
@@ -345,9 +448,7 @@ def _run_scrape_command(
         if isinstance(error, TransportError | ValueError):
             print(f"jobradar: scrape stopped: {error}", file=sys.stderr)
             return 1
-        print(
-            f"jobradar: scrape failed ({type(error).__name__}).", file=sys.stderr
-        )
+        print(f"jobradar: scrape failed ({type(error).__name__}).", file=sys.stderr)
         return 1
 
     print(
@@ -370,30 +471,81 @@ async def _fetch_listing(
     from jobradar.transport import HTTPXTransport, PlaywrightTransport
     from jobradar.transport.types import DEFAULT_USER_AGENT
 
-    effective_user_agent = user_agent or DEFAULT_USER_AGENT
-
-    if robots_url is not None:
-        async with HTTPXTransport(user_agent=effective_user_agent) as robots_client:
-            robots_response = await robots_client.fetch(robots_url)
-        robots_response.raise_for_status()
-        robots = RobotFileParser(robots_url)
-        robots.parse(robots_response.text.splitlines())
-        if not robots.can_fetch(effective_user_agent, url):
-            raise ValueError("Source robots.txt disallows this URL for JobRadar.")
-
     if transport == "http":
+        effective_user_agent = user_agent or DEFAULT_USER_AGENT
+        await _check_robots(url, robots_url, effective_user_agent)
         selected = HTTPXTransport(user_agent=effective_user_agent)
-    elif user_agent is None:
-        selected = PlaywrightTransport(browser_channel="msedge")
+        async with selected as page_transport:
+            response = await page_transport.fetch(url)
+    elif transport == "browser":
+        async with PlaywrightTransport() as page_transport:
+            actual_user_agent = await page_transport.user_agent()
+            await _check_robots(url, robots_url, actual_user_agent)
+            response = await page_transport.fetch(url)
     else:
-        selected = PlaywrightTransport(
-            browser_channel="msedge", user_agent=effective_user_agent
-        )
-    async with selected as page_transport:
-        response = await page_transport.fetch(url)
+        raise ValueError(f"Unsupported transport: {transport!r}.")
+
     if response.status_code >= 400:
         response.raise_for_status()
     return response.text
+
+
+async def _check_robots(url: str, robots_url: str | None, user_agent: str) -> None:
+    if robots_url is None:
+        return
+
+    from jobradar.transport import HTTPXTransport
+
+    async with HTTPXTransport(user_agent=user_agent) as robots_client:
+        robots_response = await robots_client.fetch(robots_url)
+    robots_response.raise_for_status()
+    robots = RobotFileParser(robots_url)
+    robots.parse(robots_response.text.splitlines())
+    if not robots.can_fetch(user_agent, url):
+        raise ValueError("Source robots.txt disallows this URL for JobRadar.")
+
+
+def _run_jobs_ge_scrape(
+    *, limit: int, headed: bool, category: str | None, output: str | None
+) -> int:
+    """Run the Jobs.ge scraper and write structured vacancy records."""
+    import json
+    from pathlib import Path
+
+    from jobradar.sources.registry import get_source_adapter
+
+    if not get_source_adapter("jobs_ge").live_enabled:
+        print(
+            "jobradar: Jobs.ge live collection is disabled until crawler "
+            "authorization and robots guidance are established; local network "
+            "inspection was blocked (WinError 10013).",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"Starting Jobs.ge collection (limit={limit}).")
+    if category:
+        print(f"Category filter: {category}")
+    try:
+        vacancies = asyncio.run(
+            _collect_jobs_ge(limit=limit, headed=headed, category=category)
+        )
+        records = [vacancy.model_dump(mode="json") for vacancy in vacancies]
+        if output:
+            Path(output).write_text(
+                json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            print(f"Wrote {len(records)} vacancies to {output}.")
+        else:
+            print(json.dumps(records, ensure_ascii=False, indent=2))
+        print(f"Jobs.ge collection finished: {len(records)} vacancy/vacancies.")
+    except Exception as error:
+        print(
+            f"jobradar: Jobs.ge navigation/extraction failed "
+            f"({type(error).__name__}): {error}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
 
 
 def _run_jobs_list(arguments: argparse.Namespace) -> int:
@@ -411,9 +563,7 @@ def _run_jobs_list(arguments: argparse.Namespace) -> int:
         print(f"jobradar: jobs list failed: {error}", file=sys.stderr)
         return 2
     except Exception as error:
-        print(
-            f"jobradar: jobs list failed ({type(error).__name__}).", file=sys.stderr
-        )
+        print(f"jobradar: jobs list failed ({type(error).__name__}).", file=sys.stderr)
         return 1
 
     for vacancy in vacancies:
@@ -442,9 +592,7 @@ def _run_jobs_stats() -> int:
         print(f"jobradar: jobs stats failed: {error}", file=sys.stderr)
         return 2
     except Exception as error:
-        print(
-            f"jobradar: jobs stats failed ({type(error).__name__}).", file=sys.stderr
-        )
+        print(f"jobradar: jobs stats failed ({type(error).__name__}).", file=sys.stderr)
         return 1
 
     print(f"Total: {total}")

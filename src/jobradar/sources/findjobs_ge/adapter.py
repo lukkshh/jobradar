@@ -16,7 +16,7 @@ class FindJobsGeAdapter:
     robots_url: str | None = "https://findjobs.ge/robots.txt"
     live_enabled: bool = True
     user_agent: str | None = "JobRadar/0.1.0"
-    live_transport: str | None = None
+    live_transport: str | None = "http"
 
     def allows_live_url(self, url: str) -> bool:
         """Allow only the first public crawler page, not full-board paging."""

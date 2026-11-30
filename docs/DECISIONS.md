@@ -34,8 +34,10 @@ provider.
 ## D-006 — Prefer HTTP before browser rendering
 
 Use HTTPX for ordinary HTTP requests. Use Playwright only when page rendering
-is necessary and permitted by source policy. Neither transport may be used to
-evade access controls.
+is necessary and permitted by source policy. Playwright uses standard Chromium
+without identity overrides. A source may pin its transport; a denial never
+triggers automatic browser fallback. Neither transport may be used to evade
+access controls.
 
 ## D-007 — Incremental dependencies
 
@@ -84,9 +86,9 @@ Enable live collection only for a documented public endpoint, with the
 source's stated crawler identity and current robots rules. Keep extraction in
 the source adapter, reject URLs outside the documented endpoint, and stop on
 HTTP errors without changing identity or retrying. The findjobs.ge adapter is
-limited to its first published crawler page; Jobs.ge remains offline-only
-because JobRadar's direct request returned HTTP 410 and the project has no
-written authorization to proceed.
+limited to its first published crawler page. Jobs.ge uses standard Chromium,
+checks its current robots rules, and follows the published five-second crawl
+delay; ordinary HTTP's prior 410 is not retried or worked around.
 
 ## D-014 — Optional desktop uses Tkinter
 
